@@ -79,10 +79,17 @@ export default function Footer({ onNavigatePage }: FooterProps) {
   const columns = useMemo<FooterColumnConfig[]>(() => {
     const rawCols = config.footer?.columns || [];
     return rawCols
-      .map((col) => ({
-        ...col,
-        links: col.links.filter(isLinkEnabled),
-      }))
+      .map((col) => {
+        const baseLinks = col.links.filter(isLinkEnabled);
+        const links =
+          col.id === 'company'
+            ? [...baseLinks, { label: 'About Zuhayer', href: '/about-zuhayer' }]
+            : baseLinks;
+        return {
+          ...col,
+          links,
+        };
+      })
       .filter((col) => col.title?.trim() && col.links.length > 0);
   }, []);
 

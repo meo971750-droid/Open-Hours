@@ -1,0 +1,568 @@
+.zp-page {
+  background-color: #f5f6f4;
+  color: #0b1b22;
+  min-height: 100vh;
+}
+
+.zp-shell {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+  padding-top: 40px;
+  padding-bottom: 100px;
+}
+
+.zp-h2 {
+  font-size: var(--h2-size, clamp(34px, 4.6vw, 60px));
+  line-height: var(--h2-lh, 1.06);
+  letter-spacing: -0.03em;
+}
+
+.zp-avatar-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.32em;
+  height: 1.32em;
+  border-radius: 0.3em;
+  border: 2px solid #ffffff;
+  background: linear-gradient(135deg, #0f4a3e 0%, #14624f 65%, #1e9e6a 100%);
+  box-shadow: 0 4px 14px rgba(11, 27, 34, 0.14);
+  overflow: hidden;
+  vertical-align: -0.18em;
+  margin-inline: 0.16em;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zp-avatar-chip:hover {
+  transform: rotate(-4deg);
+}
+
+@keyframes zpStatusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(30, 158, 106, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(30, 158, 106, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(30, 158, 106, 0);
+  }
+}
+
+.zp-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #1e9e6a;
+  flex-shrink: 0;
+  animation: zpStatusPulse 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.zp-bento-card {
+  position: relative;
+  background-color: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(11, 27, 34, 0.06);
+  box-shadow: var(--e1, 0 1px 2px rgba(11, 27, 34, 0.06));
+  padding: 20px;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zp-bento-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px -14px rgba(11, 27, 34, 0.14);
+}
+
+.zp-card-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #0b1b22;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 6px 14px;
+  border: 1px solid rgba(11, 27, 34, 0.06);
+  box-shadow: 0 2px 8px rgba(11, 27, 34, 0.06);
+}
+
+/* Experience Timeline Upward Loop (~14px/s) */
+@keyframes zpTimelineScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.zp-timeline-viewport {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 32px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 32px,
+    #000 calc(100% - 10px),
+    transparent 100%
+  );
+}
+
+.zp-timeline-track {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  animation: zpTimelineScroll var(--zp-exp-duration, 18s) linear infinite;
+}
+
+.zp-bento-card:hover .zp-timeline-track,
+.zp-bento-card:focus-within .zp-timeline-track {
+  animation-play-state: paused;
+}
+
+/* Step content cross-fade (250ms) */
+@keyframes zpStepFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.zp-step-fade {
+  animation: zpStepFade 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Fan card transitions (compositor transform + opacity only) */
+.zp-fan-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 112px;
+  height: 112px;
+  border-radius: 18px;
+  transition:
+    transform 480ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+/* PASS 30: Service cards + gradient dome + calm 5-7s loops (transform & opacity only) */
+.zp-service-card {
+  border-radius: 32px;
+  background-color: #ffffff;
+  border: 1px solid rgba(11, 27, 34, 0.08);
+  box-shadow: 0 8px 24px -12px rgba(11, 27, 34, 0.1);
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zp-service-card:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 18px 38px -14px rgba(11, 27, 34, 0.16);
+}
+
+.zp-service-panel {
+  background: linear-gradient(180deg, #f9fbf9 0%, #eaf5ef 62%, #d4eee2 100%);
+  border-bottom: 1px solid rgba(11, 27, 34, 0.05);
+}
+
+.zp-service-dome {
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: -44%;
+  height: 110%;
+  border-radius: 50% 50% 0 0;
+  background: linear-gradient(180deg, #6fd6b0 0%, #1e9e6a 42%, #14624f 78%, #0f4a3e 100%);
+  opacity: 0.92;
+}
+
+@keyframes zpFloatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.zp-anim-float-slow {
+  animation: zpFloatSlow 5.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes zpPulseChip {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.zp-anim-pulse-chip {
+  animation: zpPulseChip 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes zpCursorClick {
+  0%,
+  100% {
+    transform: translate3d(20px, 14px, 0) scale(1);
+    opacity: 0.85;
+  }
+  38% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  48% {
+    transform: translate3d(0, 0, 0) scale(0.86);
+    opacity: 1;
+  }
+  58% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  82% {
+    transform: translate3d(20px, 14px, 0) scale(0.95);
+    opacity: 0.8;
+  }
+}
+
+.zp-anim-cursor {
+  animation: zpCursorClick 5.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes zpBtnTap {
+  0%,
+  42%,
+  58%,
+  100% {
+    transform: scale(1);
+  }
+  49% {
+    transform: scale(0.94);
+  }
+}
+
+.zp-anim-btn-tap {
+  animation: zpBtnTap 5.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes zpBarLift {
+  0%,
+  100% {
+    transform: scaleY(0.82);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scaleY(1.06);
+    opacity: 1;
+  }
+}
+
+.zp-anim-bar-1,
+.zp-anim-bar-2,
+.zp-anim-bar-3,
+.zp-anim-bar-4 {
+  transform-origin: bottom center;
+  animation: zpBarLift 6.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.zp-anim-bar-2 {
+  animation-delay: -0.7s;
+}
+.zp-anim-bar-3 {
+  animation-delay: -1.4s;
+}
+.zp-anim-bar-4 {
+  animation-delay: -2.1s;
+}
+
+@keyframes zpTravelDot {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    transform: translate3d(18px, 0, 0);
+    opacity: 1;
+  }
+  85% {
+    transform: translate3d(146px, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(160px, 0, 0);
+    opacity: 0;
+  }
+}
+
+.zp-anim-travel-dot {
+  animation: zpTravelDot 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* PASS 30: Curved Side Social Tracks & Hover Tooltip */
+.zp-social-node {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zp-social-node:hover,
+.zp-social-node:focus-visible {
+  transform: scale(1.091);
+  color: #14624f;
+  border-color: rgba(20, 98, 79, 0.28);
+  box-shadow: 0 10px 24px -6px rgba(20, 98, 79, 0.26);
+  z-index: 40;
+}
+
+.zp-social-tooltip {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #0b1b22;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 11px;
+  border: 1px solid rgba(11, 27, 34, 0.09);
+  box-shadow: 0 8px 20px -6px rgba(11, 27, 34, 0.16);
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.zp-social-node:hover .zp-social-tooltip,
+.zp-social-node:focus-visible .zp-social-tooltip {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Primary: curved CSS offset-path (bowing +56px at mid viewport height) */
+@keyframes zpOrbitPath {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+.zp-orbit-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform, opacity;
+}
+
+.zp-orbit-item:hover,
+.zp-orbit-item:focus-within {
+  z-index: 50;
+}
+
+@supports (offset-path: path('M 0 0 L 0 10')) {
+  .zp-orbit-left {
+    offset-path: var(--zp-left-path);
+    offset-rotate: 0deg;
+    offset-anchor: center;
+    animation: zpOrbitPath 36s linear infinite;
+  }
+
+  .zp-orbit-right {
+    offset-path: var(--zp-right-path);
+    offset-rotate: 0deg;
+    offset-anchor: center;
+    animation: zpOrbitPath 36s linear infinite;
+  }
+}
+
+/* Fallback 9-step sine-like transform arc for engines without offset-path path() */
+@keyframes zpOrbitLeftFallback {
+  0% {
+    transform: translate3d(0px, -24px, 0);
+    opacity: 0;
+  }
+  8% {
+    transform: translate3d(14px, 8vh, 0);
+    opacity: 1;
+  }
+  12.5% {
+    transform: translate3d(21px, 12.5vh, 0);
+  }
+  25% {
+    transform: translate3d(40px, 25vh, 0);
+  }
+  37.5% {
+    transform: translate3d(52px, 37.5vh, 0);
+  }
+  50% {
+    transform: translate3d(56px, 50vh, 0);
+  }
+  62.5% {
+    transform: translate3d(52px, 62.5vh, 0);
+  }
+  75% {
+    transform: translate3d(40px, 75vh, 0);
+  }
+  87.5% {
+    transform: translate3d(21px, 87.5vh, 0);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0px, calc(100vh + 24px), 0);
+    opacity: 0;
+  }
+}
+
+@keyframes zpOrbitRightFallback {
+  0% {
+    transform: translate3d(0px, calc(100vh + 24px), 0);
+    opacity: 0;
+  }
+  8% {
+    transform: translate3d(-14px, 92vh, 0);
+    opacity: 1;
+  }
+  12.5% {
+    transform: translate3d(-21px, 87.5vh, 0);
+  }
+  25% {
+    transform: translate3d(-40px, 75vh, 0);
+  }
+  37.5% {
+    transform: translate3d(-52px, 62.5vh, 0);
+  }
+  50% {
+    transform: translate3d(-56px, 50vh, 0);
+  }
+  62.5% {
+    transform: translate3d(-52px, 37.5vh, 0);
+  }
+  75% {
+    transform: translate3d(-40px, 25vh, 0);
+  }
+  87.5% {
+    transform: translate3d(-21px, 12.5vh, 0);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0px, -24px, 0);
+    opacity: 0;
+  }
+}
+
+@supports not (offset-path: path('M 0 0 L 0 10')) {
+  .zp-orbit-left {
+    left: 0;
+    animation: zpOrbitLeftFallback 36s linear infinite;
+  }
+
+  .zp-orbit-right {
+    left: auto;
+    right: 0;
+    animation: zpOrbitRightFallback 36s linear infinite;
+  }
+}
+
+/* Mobile / Tablet horizontal marquee (right to left) */
+@keyframes zpHorizontalMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.zp-h-marquee-track {
+  will-change: transform;
+  animation: zpHorizontalMarquee 28s linear infinite;
+}
+
+.zp-h-marquee-wrap:hover .zp-h-marquee-track,
+.zp-h-marquee-wrap:focus-within .zp-h-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zp-avatar-chip,
+  .zp-bento-card,
+  .zp-fan-card,
+  .zp-service-card,
+  .zp-social-node,
+  .zp-social-tooltip {
+    transition: none !important;
+  }
+
+  .zp-bento-card:hover,
+  .zp-service-card:hover {
+    transform: none !important;
+  }
+
+  .zp-status-dot,
+  .zp-timeline-track,
+  .zp-step-fade,
+  .zp-anim-float-slow,
+  .zp-anim-pulse-chip,
+  .zp-anim-cursor,
+  .zp-anim-btn-tap,
+  .zp-anim-bar-1,
+  .zp-anim-bar-2,
+  .zp-anim-bar-3,
+  .zp-anim-bar-4,
+  .zp-anim-travel-dot,
+  .zp-orbit-left,
+  .zp-orbit-right,
+  .zp-h-marquee-track {
+    animation: none !important;
+  }
+
+  .zp-timeline-viewport {
+    overflow-y: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

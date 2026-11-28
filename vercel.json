@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/about-zuhayer", "destination": "/index.html" },
+    { "source": "/about-zuhayer/", "destination": "/index.html" }
+  ]
+}
