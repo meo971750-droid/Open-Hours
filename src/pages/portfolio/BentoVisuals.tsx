@@ -54,10 +54,13 @@ export function ExperienceCard({ onScrollToHash }: ExperienceCardProps) {
   const shouldScroll = !reducedMotion && items.length >= 2;
 
   return (
-    <article className="zp-bento-card flex flex-col justify-between md:h-[300px] overflow-hidden">
+    <article
+      style={{ '--zp-enter-idx': 0 } as React.CSSProperties}
+      className="zp-bento-card zp-spotlight-card zp-enter-now flex flex-col justify-between md:h-[300px] overflow-hidden"
+    >
       <span className="zp-card-pill">Experience</span>
 
-      <div className="zp-timeline-viewport mt-8 flex-1 min-h-[168px]">
+      <div className="zp-timeline-viewport zp-scroll-area mt-8 flex-1 min-h-[168px]">
         <div
           className={shouldScroll ? 'zp-timeline-track' : 'flex flex-col'}
           style={
@@ -117,9 +120,9 @@ export function ExperienceCard({ onScrollToHash }: ExperienceCardProps) {
             e.preventDefault();
             onScrollToHash('#story');
           }}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#14624F] hover:text-[#0A3A30] hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#14624F] focus-visible:outline-offset-2 rounded-xs"
+          className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#14624F] hover:text-[#0A3A30] rounded-xs"
         >
-          <span>Read my story</span>
+          <span className="zp-link-sweep">Read my story</span>
           <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
         </a>
       </div>
@@ -133,7 +136,7 @@ function ServiceMiniIllustration({ service }: { service: PortfolioServicePreview
     { bg: string; fg: string; accent: string; sub: string }
   > = {
     emerald: {
-      bg: 'linear-gradient(150deg, #0F4A3E 0%, #14624F 58%, #1E9E6A 100%)',
+      bg: 'linear-gradient(150deg, #0F4A3E 0%, #14624F 58%, #187D58 100%)',
       fg: '#FFFFFF',
       accent: '#A8EBD3',
       sub: 'rgba(255,255,255,0.16)',
@@ -151,7 +154,7 @@ function ServiceMiniIllustration({ service }: { service: PortfolioServicePreview
       sub: 'rgba(255,255,255,0.14)',
     },
     mint: {
-      bg: 'linear-gradient(150deg, #14624F 0%, #249B70 100%)',
+      bg: 'linear-gradient(150deg, #0F4A3E 0%, #187D58 100%)',
       fg: '#FFFFFF',
       accent: '#DDF4EA',
       sub: 'rgba(255,255,255,0.18)',
@@ -174,12 +177,12 @@ function ServiceMiniIllustration({ service }: { service: PortfolioServicePreview
 
   return (
     <div
-      className="w-full h-full rounded-[18px] p-2.5 flex flex-col justify-between select-none border border-[rgba(11,27,34,0.08)] shadow-[0_10px_24px_-8px_rgba(11,27,34,0.22)]"
+      className="w-full h-full rounded-[20px] p-2.5 flex flex-col justify-between select-none border border-[rgba(11,27,34,0.08)] shadow-[0_10px_24px_-8px_rgba(11,27,34,0.22)]"
       style={{ background: c.bg, color: c.fg }}
     >
       <div className="flex items-center justify-between">
         <span
-          className="w-6 h-6 rounded-[8px] flex items-center justify-center"
+          className="w-6 h-6 rounded-[12px] flex items-center justify-center"
           style={{ backgroundColor: c.sub }}
         >
           <svg
@@ -286,13 +289,14 @@ export function ServicesFanCard({ onScrollToHash }: ServicesFanCardProps) {
 
   return (
     <article
-      className="zp-bento-card flex flex-col justify-between md:h-[300px] overflow-hidden"
+      style={{ '--zp-enter-idx': 1 } as React.CSSProperties}
+      className="zp-bento-card zp-spotlight-card zp-enter-now flex flex-col justify-between md:h-[300px] overflow-hidden"
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
       <span className="zp-card-pill">My services</span>
 
-      <div className="relative mt-9 flex-1 min-h-[148px] flex items-center justify-center">
+      <div className="relative mt-9 flex-1 min-h-[148px] flex items-center justify-center scale-[0.9] min-[400px]:scale-100 md:scale-[0.86] lg:scale-100">
         {services.map((service, idx) => {
           const offset = (idx - frontIndex + total) % total;
           const isFront = offset === 0;
@@ -345,9 +349,9 @@ export function ServicesFanCard({ onScrollToHash }: ServicesFanCardProps) {
             e.preventDefault();
             onScrollToHash('#services');
           }}
-          className="mt-0.5 inline-flex items-center justify-center gap-1 text-[12.5px] font-medium text-[#475754] hover:text-[#14624F] transition-colors focus-visible:outline-2 focus-visible:outline-[#14624F] focus-visible:outline-offset-2 rounded-xs"
+          className="group mt-0.5 inline-flex items-center justify-center gap-1 text-[12.5px] font-medium text-[#475754] hover:text-[#14624F] transition-colors duration-150 rounded-xs"
         >
-          <span>See all services</span>
+          <span className="zp-link-sweep">See all services</span>
           <ArrowRight
             className="w-3.5 h-3.5 text-[#14624F]"
             strokeWidth={1.85}
@@ -422,7 +426,7 @@ function PortfolioVideoModal({
         role="dialog"
         aria-modal="true"
         aria-label={`Video testimonial from ${reviewerName}`}
-        className="relative w-[min(1000px,94vw)] rounded-[24px] overflow-hidden bg-[#050E0D] border border-white/15 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.65)]"
+        className="relative w-[min(1000px,94vw)] rounded-[20px] overflow-hidden bg-[#050E0D] border border-white/15 shadow-[0_32px_90px_-16px_rgba(0,0,0,0.65)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 bg-[#081915] border-b border-white/10 text-white">
@@ -434,7 +438,7 @@ function PortfolioVideoModal({
             type="button"
             onClick={onClose}
             aria-label="Close video dialog"
-            className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#6FD6B0] focus-visible:outline-offset-2"
+            className="zp-pressable w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 text-white flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={1.9} />
           </button>
@@ -493,16 +497,20 @@ export function VideoTestimonialCard({ onGoToReviews }: VideoTestimonialCardProp
 
   return (
     <>
-      <article className="zp-bento-card flex flex-col justify-between md:h-[300px] overflow-hidden">
+      <article
+        data-zp-tilt="true"
+        style={{ '--zp-enter-idx': 2 } as React.CSSProperties}
+        className="zp-bento-card zp-spotlight-card zp-tilt-card zp-enter-now flex flex-col justify-between md:h-[300px] overflow-hidden"
+      >
         <span className="zp-card-pill">What clients say</span>
 
-        <div className="mt-8">
+        <div className="relative z-1 mt-8">
           <button
             ref={triggerRef}
             type="button"
             onClick={() => setModalOpen(true)}
             aria-label={`Play video review from ${review.reviewerName}`}
-            className="group relative w-full aspect-[16/10] rounded-[18px] overflow-hidden bg-[#0B1B22] border border-[rgba(11,27,34,0.08)] block cursor-pointer focus-visible:outline-2 focus-visible:outline-[#14624F] focus-visible:outline-offset-2"
+            className="zp-pressable group relative w-full aspect-[16/10] rounded-[20px] overflow-hidden bg-[#0B1B22] border border-[rgba(11,27,34,0.08)] block cursor-pointer"
           >
             <img
               src={posterSrc}
@@ -523,7 +531,7 @@ export function VideoTestimonialCard({ onGoToReviews }: VideoTestimonialCardProp
             />
             <span
               aria-hidden="true"
-              className="absolute inset-0 m-auto w-12 h-12 rounded-full text-white flex items-center justify-center transition-transform duration-200 group-hover:scale-108 shadow-[0_8px_22px_rgba(6,37,31,0.45)]"
+              className="absolute inset-0 m-auto w-12 h-12 rounded-full text-white flex items-center justify-center transition-transform duration-150 group-hover:scale-108 shadow-[0_8px_22px_rgba(6,37,31,0.45)]"
               style={{
                 background:
                   'linear-gradient(135deg, #0F4A3E 0%, #14735A 65%, #1E9E6A 100%)',
@@ -545,16 +553,16 @@ export function VideoTestimonialCard({ onGoToReviews }: VideoTestimonialCardProp
           </div>
         </div>
 
-        <div className="pt-2 flex items-center justify-between border-t border-[rgba(11,27,34,0.05)]">
+        <div className="relative z-1 pt-2 flex items-center justify-between border-t border-[rgba(11,27,34,0.05)]">
           <a
             href="/#reviews"
             onClick={(e) => {
               e.preventDefault();
               onGoToReviews();
             }}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#475754] hover:text-[#14624F] transition-colors focus-visible:outline-2 focus-visible:outline-[#14624F] focus-visible:outline-offset-2 rounded-xs"
+            className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#475754] hover:text-[#14624F] transition-colors duration-150 rounded-xs"
           >
-            <span>See all reviews</span>
+            <span className="zp-link-sweep">See all reviews</span>
             <ArrowRight
               className="w-3.5 h-3.5 text-[#14624F]"
               strokeWidth={1.85}
@@ -577,7 +585,10 @@ export function VideoTestimonialCard({ onGoToReviews }: VideoTestimonialCardProp
 
 export function LocationCard() {
   return (
-    <article className="zp-bento-card p-0 overflow-hidden md:h-[260px] flex flex-col justify-end min-h-[240px]">
+    <article
+      style={{ '--zp-enter-idx': 3 } as React.CSSProperties}
+      className="zp-bento-card zp-spotlight-card zp-enter-now p-0 overflow-hidden md:h-[260px] flex flex-col justify-end min-h-[240px]"
+    >
       <span className="zp-card-pill">{portfolioConfig.location.pillLabel}</span>
 
       {/* Abstract light-grey SVG street & river map (no real city, no pin) */}
@@ -694,7 +705,10 @@ export function HowIWorkCard() {
   );
 
   return (
-    <article className="zp-bento-card flex flex-col justify-between md:col-span-2 md:h-[260px]">
+    <article
+      style={{ '--zp-enter-idx': 4 } as React.CSSProperties}
+      className="zp-bento-card zp-spotlight-card zp-enter-now flex flex-col justify-between md:col-span-2 md:h-[260px]"
+    >
       <span className="zp-card-pill">How I work</span>
 
       <div
@@ -702,9 +716,9 @@ export function HowIWorkCard() {
         id={`zp-step-panel-${currentStep.id}`}
         role="tabpanel"
         aria-labelledby={`zp-step-tab-${currentStep.id}`}
-        className="zp-step-fade mt-10 sm:mt-11"
+        className="zp-step-fade relative z-1 mt-10 sm:mt-11"
       >
-        <h3 className="font-heading text-[18px] font-bold leading-[1.25] text-[#0B1B22]">
+        <h3 className="zp-tabular font-heading text-[18px] font-bold leading-[1.25] text-[#0B1B22]">
           {stepNumber} {currentStep.title}
         </h3>
         <p className="mt-2 text-[13.5px] leading-[1.52] text-[#475754] max-w-[500px] line-clamp-3">
@@ -712,11 +726,11 @@ export function HowIWorkCard() {
         </p>
       </div>
 
-      <div className="pt-4">
+      <div className="relative z-1 pt-4">
         <div
           role="tablist"
           aria-label="Process steps"
-          className="w-full rounded-full bg-[#F7F7F6] border border-[rgba(11,27,34,0.06)] shadow-[0_2px_10px_rgba(11,27,34,0.04)] p-1 flex items-center gap-1 overflow-x-auto no-scrollbar"
+          className="zp-scroll-area w-full rounded-full bg-[#F7F7F6] border border-[rgba(11,27,34,0.06)] shadow-[0_2px_10px_rgba(11,27,34,0.04)] p-1 flex items-center gap-1 overflow-x-auto no-scrollbar"
         >
           {steps.map((step, idx) => {
             const isSelected = idx === safeIdx;
@@ -735,7 +749,7 @@ export function HowIWorkCard() {
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setActiveIndex(idx)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`flex-1 min-w-[70px] h-[34px] px-3 rounded-full text-[12.5px] font-semibold leading-none inline-flex items-center justify-center whitespace-nowrap transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#14624F] focus-visible:outline-offset-1 ${
+                className={`zp-pressable zp-tabular flex-1 min-w-[70px] h-[34px] px-3 rounded-full text-[12.5px] font-semibold leading-none inline-flex items-center justify-center whitespace-nowrap cursor-pointer ${
                   isSelected
                     ? 'bg-[#0B1B22] text-white shadow-xs'
                     : 'text-[#475754] hover:text-[#0B1B22]'

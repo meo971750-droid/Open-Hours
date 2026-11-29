@@ -82,30 +82,33 @@ export function getPortfolioSameAsUrls(): string[] {
 }
 
 export function buildPortfolioJsonLd(): Record<string, unknown> {
-  const { identity, story } = portfolioConfig;
+  const { identity, story, businesses } = portfolioConfig;
   const head = buildPortfolioHeadData();
   const baseUrl = trimTrailingSlash(identity.siteUrl);
+  const personId = `${head.canonicalUrl}#person`;
   const sameAs = getPortfolioSameAsUrls();
+
+  const appsianBiz = businesses.find((b) => b.id === 'appsian');
+  const appsianUrl = appsianBiz?.url || story.links.appsianUrl || 'https://www.appsianai.digital/';
 
   const worksFor: Array<Record<string, unknown>> = [
     {
       '@type': 'Organization',
       name: 'Open Hours',
       url: baseUrl,
+      founder: { '@id': personId },
+    },
+    {
+      '@type': 'Organization',
+      name: 'Appsian',
+      url: appsianUrl,
+      founder: { '@id': personId },
     },
   ];
 
-  if (story.links.appsianUrl) {
-    worksFor.push({
-      '@type': 'Organization',
-      name: 'Appsian',
-      url: trimTrailingSlash(story.links.appsianUrl),
-    });
-  }
-
   const personEntity: Record<string, unknown> = {
     '@type': 'Person',
-    '@id': `${head.canonicalUrl}#person`,
+    '@id': personId,
     name: identity.fullName,
     givenName: identity.firstName,
     familyName: identity.lastName,

@@ -18,6 +18,17 @@ export interface PortfolioIdentityConfig {
   dateModified: string;
 }
 
+export interface PortfolioBusinessItem {
+  id: string;
+  name: string;
+  roleLabel: string;
+  description: string;
+  url: string;
+  external: boolean;
+  accent: 'green' | 'blue';
+  logo?: string;
+}
+
 export interface PortfolioExperienceItem {
   id: string;
   role: string;
@@ -112,16 +123,43 @@ export const portfolioConfig = {
   slug: PORTFOLIO_IDENTITY.slug,
   identity: PORTFOLIO_IDENTITY,
   showSocialsWithoutLinks: true,
+  hero: {
+    greeting: "Hi, I'm",
+    rolePrefix: "I'm a",
+    availability: 'Open to projects',
+  },
   person: {
     firstName: PORTFOLIO_IDENTITY.firstName,
     fullName: PORTFOLIO_IDENTITY.fullName,
     initials: `${PORTFOLIO_IDENTITY.firstName[0] || 'Z'}${PORTFOLIO_IDENTITY.lastName[0] || 'A'}`,
     rolePrefix: "I'm a",
     roleTitle: PORTFOLIO_IDENTITY.headline,
-    affiliation: 'Co-Founder of Appsian.',
     availability: 'Open to projects',
     shortBio: PORTFOLIO_IDENTITY.shortBio,
   },
+  businesses: [
+    {
+      id: 'open-hours',
+      name: 'Open Hours',
+      roleLabel: 'Founder of Open Hours',
+      description:
+        'I started Open Hours to build websites for trade businesses, help them show up in Google and AI search, and handle enquiries automatically.',
+      url: '/',
+      external: false,
+      accent: 'green',
+    },
+    {
+      id: 'appsian',
+      name: 'Appsian',
+      roleLabel: 'Co-Founder of Appsian',
+      description:
+        'Appsian builds AI voice agents for local businesses that answer calls, qualify leads and book meetings. The assistant always says it is an AI.',
+      url: 'https://www.appsianai.digital/',
+      external: true,
+      accent: 'blue',
+      logo: '/images/appsian-logo.jpg',
+    },
+  ] as PortfolioBusinessItem[],
   ctas: {
     primaryLabel: 'Explore My Work',
     primaryHref: '#services',
@@ -274,8 +312,8 @@ export const portfolioConfig = {
       'If you run a roofing, building or home-improvement business and you lose jobs to missed calls, get in touch.',
     links: {
       openHoursUrl: '/',
-      appsianUrl: 'https://appsianai.digital',
-      appsianLabel: 'Appsian: appsianai.digital',
+      appsianUrl: 'https://www.appsianai.digital/',
+      appsianLabel: 'Appsian: www.appsianai.digital',
     },
   } as PortfolioStoryConfig,
   socials: [
