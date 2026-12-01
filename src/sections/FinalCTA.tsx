@@ -68,7 +68,7 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
     setFallbackNotice(null);
 
     const trimmed = quickEmail.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
       setErrorMessage('Please enter a valid email address.');
       setStatusMessage('Please enter a valid email address.');
       return;
@@ -355,7 +355,7 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
                     }}
                     onBlur={() => {
                       const trimmed = quickEmail.trim();
-                      if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+                      if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
                         setErrorMessage('Please enter a valid email address.');
                       }
                     }}

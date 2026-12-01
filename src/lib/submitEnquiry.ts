@@ -80,20 +80,32 @@ export async function submitEnquiry({
       signal: controller.signal,
     });
 
-    let data: { ok?: boolean; error?: string } | null = null;
+    let data: { ok?: boolean; error?: string; field?: string; detail?: string } | null = null;
     try {
-      data = (await response.json()) as { ok?: boolean; error?: string };
+      data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        field?: string;
+        detail?: string;
+      };
     } catch {
       data = null;
     }
 
-    if (!response.ok || !data?.ok) {
+    if (!response.ok || data?.ok !== true) {
       const status = response.status || 0;
       const errorCode =
         typeof data?.error === 'string' && data.error.trim()
           ? data.error.trim()
-          : `http_${status}`;
-      console.warn('[enquiry]', status, errorCode);
+          : data === null
+            ? 'non_json_response'
+            : `http_${status}`;
+      const field = typeof data?.field === 'string' && data.field.trim() ? data.field.trim() : '';
+      const detail =
+        typeof data?.detail === 'string' && data.detail.trim()
+          ? data.detail.trim().slice(0, 100)
+          : '';
+      console.warn('[enquiry]', status, errorCode, field, detail);
       return {
         ok: false,
         error: errorCode,
@@ -102,6 +114,7 @@ export async function submitEnquiry({
 
     return { ok: true };
   } catch {
+    console.warn('[enquiry]', 0, 'network_error', '', '');
     return { ok: false, error: 'network_error' };
   } finally {
     window.clearTimeout(timeoutId);

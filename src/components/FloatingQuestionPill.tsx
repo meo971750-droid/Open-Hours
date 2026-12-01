@@ -147,7 +147,7 @@ export default function FloatingQuestionPill({
         ? 'Please enter your business name, trade or town.'
         : '',
     email:
-      touched.email && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      touched.email && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()))
         ? 'Please enter a valid email address.'
         : '',
   };
@@ -175,7 +175,7 @@ export default function FloatingQuestionPill({
       setErrorMessage('Please enter your business name, trade or town.');
       return;
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
@@ -209,7 +209,7 @@ export default function FloatingQuestionPill({
           name: name.trim(),
           email: email.trim(),
           trade: businessDetails.trim(),
-          message: note.trim() || `Question from ${businessDetails.trim()}`,
+          message: note.trim(),
         },
         consent,
         startedAt: formStartedAtRef.current,

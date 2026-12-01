@@ -1,20 +1,19 @@
-import type { IncomingMessage, ServerResponse } from 'http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const MAX_BODY_BYTES = 20 * 1024; // 20 KB
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const RATE_LIMIT_PER_IP = 5;
+const HEALTH_RATE_LIMIT_PER_IP = 30;
 const GLOBAL_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const GLOBAL_LIMIT = 60;
-const MIN_SUBMIT_MS = 2000;
+const MIN_SUBMIT_MS = 1000;
 const TELEGRAM_TIMEOUT_MS = 8000;
 const MAX_MESSAGE_CHARS = 4000;
 
-const DEFAULT_ALLOWED_ORIGINS = [
-  'https://openhoursstudio.digital',
-  'https://www.openhoursstudio.digital',
-];
+const DEFAULT_ALLOWED_DOMAINS = ['openhoursstudio.digital'];
 
 const ipHits = new Map<string, number[]>();
+const healthIpHits = new Map<string, number[]>();
 let globalHits: number[] = [];
 
 type ApiReq = IncomingMessage & { body?: unknown };
@@ -37,10 +36,22 @@ interface CleanPayload {
 }
 
 function sendJson(res: ServerResponse, statusCode: number, body: Record<string, unknown>) {
+  if (res.writableEnded) return;
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(body));
+}
+
+function cleanEnvValue(val: string | undefined): string {
+  let s = (val || '').trim();
+  if (
+    s.length >= 2 &&
+    ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
+  ) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
 }
 
 function getHeader(req: IncomingMessage, name: string): string {
@@ -49,32 +60,39 @@ function getHeader(req: IncomingMessage, name: string): string {
   return (val || '').trim();
 }
 
-function parseAllowedOrigins(): { exactOrigins: Set<string>; bareHosts: Set<string> } {
-  const raw = (process.env.ALLOWED_ORIGINS || '').trim();
-  const entries = raw
-    ? raw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : DEFAULT_ALLOWED_ORIGINS;
+function normalizeHost(input: string): string {
+  const cleaned = cleanEnvValue(input);
+  if (!cleaned) return '';
+  const withProto = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  try {
+    const parsed = new URL(withProto);
+    return parsed.hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
 
-  const exactOrigins = new Set<string>();
-  const bareHosts = new Set<string>();
+function parseAllowedHosts(): Set<string> {
+  const hosts = new Set<string>(DEFAULT_ALLOWED_DOMAINS.map((d) => normalizeHost(d)).filter(Boolean));
 
-  for (const entry of entries) {
-    if (entry.startsWith('http://') || entry.startsWith('https://')) {
-      try {
-        const parsed = new URL(entry);
-        exactOrigins.add(parsed.origin.toLowerCase());
-      } catch {
-        // Ignore malformed entry
-      }
-    } else {
-      bareHosts.add(entry.toLowerCase());
+  for (const vercelHostVar of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    const normalized = normalizeHost(vercelHostVar || '');
+    if (normalized) hosts.add(normalized);
+  }
+
+  const raw = cleanEnvValue(process.env.ALLOWED_ORIGINS);
+  if (raw) {
+    for (const entry of raw.split(',')) {
+      const normalized = normalizeHost(entry);
+      if (normalized) hosts.add(normalized);
     }
   }
 
-  return { exactOrigins, bareHosts };
+  return hosts;
 }
 
 function isOriginAllowed(req: IncomingMessage): boolean {
@@ -94,18 +112,25 @@ function isOriginAllowed(req: IncomingMessage): boolean {
     return false;
   }
 
-  const originLower = parsed.origin.toLowerCase();
-  const hostnameLower = parsed.hostname.toLowerCase();
-  const { exactOrigins, bareHosts } = parseAllowedOrigins();
+  const candidateHost = parsed.hostname.toLowerCase().replace(/^www\./, '');
+  if (!candidateHost) return false;
 
-  if (exactOrigins.has(originLower) || bareHosts.has(hostnameLower)) {
+  const allowedHosts = parseAllowedHosts();
+  if (allowedHosts.has(candidateHost)) {
+    return true;
+  }
+
+  // Allow same-origin requests matching the Vercel deployment's own request host
+  const requestHostHeader = getHeader(req, 'x-forwarded-host') || getHeader(req, 'host');
+  const requestHost = normalizeHost(requestHostHeader.split(',')[0] || '');
+  if (requestHost && requestHost === candidateHost) {
     return true;
   }
 
   if (
-    process.env.VERCEL_ENV !== 'production' &&
+    cleanEnvValue(process.env.VERCEL_ENV) !== 'production' &&
     parsed.protocol === 'https:' &&
-    (hostnameLower === 'vercel.app' || hostnameLower.endsWith('.vercel.app'))
+    (candidateHost === 'vercel.app' || candidateHost.endsWith('.vercel.app'))
   ) {
     return true;
   }
@@ -150,6 +175,33 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
+function checkHealthRateLimit(ip: string): boolean {
+  const now = Date.now();
+  for (const [key, timestamps] of healthIpHits.entries()) {
+    const recent = timestamps.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+    if (recent.length === 0) {
+      healthIpHits.delete(key);
+    } else {
+      healthIpHits.set(key, recent);
+    }
+  }
+
+  const ipTimestamps = healthIpHits.get(ip) || [];
+  if (ipTimestamps.length >= HEALTH_RATE_LIMIT_PER_IP) {
+    return false;
+  }
+
+  ipTimestamps.push(now);
+  healthIpHits.set(ip, ipTimestamps);
+  return true;
+}
+
+function parseThreadId(raw: string): number | undefined {
+  if (!raw || !/^\d+$/.test(raw)) return undefined;
+  const num = Number(raw);
+  return Number.isSafeInteger(num) && num > 0 ? num : undefined;
+}
+
 async function readRawBody(req: ApiReq): Promise<string | null> {
   const contentLengthHeader = getHeader(req, 'content-length');
   if (contentLengthHeader) {
@@ -157,6 +209,11 @@ async function readRawBody(req: ApiReq): Promise<string | null> {
     if (Number.isFinite(len) && len > MAX_BODY_BYTES) {
       return null;
     }
+  }
+
+  if (Buffer.isBuffer(req.body)) {
+    if (req.body.length > MAX_BODY_BYTES) return null;
+    return req.body.toString('utf8');
   }
 
   if (typeof req.body === 'string') {
@@ -203,21 +260,12 @@ async function readRawBody(req: ApiReq): Promise<string | null> {
 function parseBody(req: ApiReq, raw: string): Record<string, unknown> | null {
   const contentType = getHeader(req, 'content-type').toLowerCase();
 
-  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body) && !Array.isArray(req.body)) {
     return req.body as Record<string, unknown>;
   }
 
-  if (!contentType || contentType.includes('application/json')) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
 
   if (contentType.includes('application/x-www-form-urlencoded')) {
     const params = new URLSearchParams(raw);
@@ -232,7 +280,26 @@ function parseBody(req: ApiReq, raw: string): Record<string, unknown> | null {
         // Ignore malformed nested fields
       }
     }
-    return out;
+    return Object.keys(out).length > 0 ? out : null;
+  }
+
+  if (!contentType || contentType.includes('application/json') || contentType.includes('text/plain')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      if (trimmed.includes('=')) {
+        const params = new URLSearchParams(trimmed);
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of params.entries()) {
+          out[k] = v;
+        }
+        return Object.keys(out).length > 0 ? out : null;
+      }
+      return null;
+    }
   }
 
   return null;
@@ -306,6 +373,33 @@ function formatBuilderSummary(raw: unknown): string {
   return cleanMultiline(lines.join('\n'), 3000);
 }
 
+function parseConsent(rawConsent: unknown): boolean {
+  if (rawConsent === true || rawConsent === 1) return true;
+  if (typeof rawConsent === 'string') {
+    const norm = rawConsent.trim().toLowerCase();
+    return norm === 'true' || norm === 'on' || norm === '1';
+  }
+  return false;
+}
+
+function parseStartedAtMs(raw: unknown): number | null {
+  let num: number | null = null;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    num = raw;
+  } else if (typeof raw === 'string' && raw.trim()) {
+    const parsedNum = Number(raw.trim());
+    if (Number.isFinite(parsedNum)) {
+      num = parsedNum;
+    } else {
+      const parsedDate = Date.parse(raw);
+      if (Number.isFinite(parsedDate)) num = parsedDate;
+    }
+  }
+  if (num === null || !Number.isFinite(num) || num <= 0) return null;
+  // Treat values < 1e12 as Unix epoch seconds and convert to milliseconds
+  return num < 1e12 ? num * 1000 : num;
+}
+
 function normalizePayload(body: Record<string, unknown>): CleanPayload | null {
   const fieldsObj =
     body.fields && typeof body.fields === 'object' && !Array.isArray(body.fields)
@@ -320,29 +414,13 @@ function normalizePayload(body: Record<string, unknown>): CleanPayload | null {
   const trade = cleanSingleLine(fieldsObj.trade, 80);
   const packageName = cleanSingleLine(fieldsObj.package ?? fieldsObj.packageOption, 80);
   const message = cleanMultiline(fieldsObj.message, 4000);
-  const builderSummaryText = formatBuilderSummary(
-    fieldsObj.builderSummary ?? body.builderSummary
-  );
+  const builderSummaryText = formatBuilderSummary(fieldsObj.builderSummary ?? body.builderSummary);
   const pagePath = cleanSingleLine(body.pagePath, 200) || '/';
   const referrer = cleanSingleLine(body.referrer, 300);
 
-  const rawConsent = body.consent;
-  const consent = rawConsent === true || rawConsent === 'true' || rawConsent === 'on';
-
+  const consent = parseConsent(body.consent);
   const honeypot = cleanSingleLine(body.honeypot, 200);
-
-  let startedAtMs: number | null = null;
-  if (typeof body.startedAt === 'number' && Number.isFinite(body.startedAt)) {
-    startedAtMs = body.startedAt;
-  } else if (typeof body.startedAt === 'string' && body.startedAt.trim()) {
-    const parsedNum = Number(body.startedAt);
-    if (Number.isFinite(parsedNum)) {
-      startedAtMs = parsedNum;
-    } else {
-      const parsedDate = Date.parse(body.startedAt);
-      if (Number.isFinite(parsedDate)) startedAtMs = parsedDate;
-    }
-  }
+  const startedAtMs = parseStartedAtMs(body.startedAt);
 
   return {
     formId,
@@ -382,15 +460,19 @@ function extractReferrerHost(referrer: string): string {
 }
 
 function formatInTimezone(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date);
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
 }
 
 function buildTelegramText(payload: CleanPayload): string {
@@ -423,12 +505,11 @@ function buildTelegramText(payload: CleanPayload): string {
     return lines.join('\n');
   };
 
-  let text = buildWithMessage(payload.message);
+  const text = buildWithMessage(payload.message);
   if (text.length <= MAX_MESSAGE_CHARS) {
     return text;
   }
 
-  // Binary search maximum message length that keeps total escaped payload <= 4000 chars
   let low = 0;
   let high = payload.message.length;
   let best = buildWithMessage('');
@@ -446,11 +527,19 @@ function buildTelegramText(payload: CleanPayload): string {
     }
   }
 
-  return best.slice(0, MAX_MESSAGE_CHARS);
+  return best.slice(0, MAX_MESSAGE_CHARS).replace(/&(?:amp|lt|gt)?$/, '');
 }
 
 async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function sanitizeDetail(raw: string, secret: string): string {
+  let clean = raw.replace(/[\r\n\t]+/g, ' ').replace(/[\u0000-\u001F\u007F]/g, '').trim();
+  if (secret) {
+    clean = clean.split(secret).join('[redacted]');
+  }
+  return clean.slice(0, 100);
 }
 
 async function sendTelegramMessage(
@@ -458,7 +547,7 @@ async function sendTelegramMessage(
   chatId: string,
   threadId: number | undefined,
   text: string
-): Promise<{ ok: boolean; status: number }> {
+): Promise<{ ok: boolean; status: number; detail: string }> {
   const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
   const bodyPayload: Record<string, unknown> = {
     chat_id: chatId,
@@ -470,7 +559,12 @@ async function sendTelegramMessage(
     bodyPayload.message_thread_id = threadId;
   }
 
-  const attemptSend = async (): Promise<{ ok: boolean; status: number; retryAfterMs?: number }> => {
+  const attemptSend = async (): Promise<{
+    ok: boolean;
+    status: number;
+    detail: string;
+    retryAfterMs?: number;
+  }> => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TELEGRAM_TIMEOUT_MS);
 
@@ -482,133 +576,191 @@ async function sendTelegramMessage(
         signal: controller.signal,
       });
 
-      let retryAfterMs: number | undefined;
-      if (response.status === 429) {
-        try {
-          const data = (await response.json()) as { parameters?: { retry_after?: number } };
-          const sec = data?.parameters?.retry_after;
-          if (typeof sec === 'number' && Number.isFinite(sec) && sec > 0) {
-            retryAfterMs = Math.min(sec * 1000, 3000);
-          } else {
-            retryAfterMs = 1000;
-          }
-        } catch {
-          retryAfterMs = 1000;
-        }
+      let parsed: { ok?: boolean; description?: string; parameters?: { retry_after?: number } } | null = null;
+      try {
+        parsed = (await response.json()) as {
+          ok?: boolean;
+          description?: string;
+          parameters?: { retry_after?: number };
+        };
+      } catch {
+        parsed = null;
       }
 
-      return { ok: response.ok, status: response.status, retryAfterMs };
+      if (response.ok && parsed?.ok !== false) {
+        return { ok: true, status: response.status, detail: '' };
+      }
+
+      let retryAfterMs: number | undefined;
+      if (response.status === 429) {
+        const sec = parsed?.parameters?.retry_after;
+        retryAfterMs =
+          typeof sec === 'number' && Number.isFinite(sec) && sec > 0
+            ? Math.min(sec * 1000, 3000)
+            : 1000;
+      }
+
+      const rawDesc =
+        typeof parsed?.description === 'string' && parsed.description.trim()
+          ? parsed.description
+          : `Telegram HTTP ${response.status}`;
+
+      return {
+        ok: false,
+        status: response.status,
+        detail: sanitizeDetail(rawDesc, botToken),
+        retryAfterMs,
+      };
     } catch {
-      return { ok: false, status: 0 };
+      return { ok: false, status: 0, detail: 'Telegram request timed out or failed' };
     } finally {
       clearTimeout(timeoutId);
     }
   };
 
   const first = await attemptSend();
-  if (first.ok) return { ok: true, status: first.status };
+  if (first.ok) return { ok: true, status: first.status, detail: '' };
 
   if (first.status === 429) {
     await sleep(first.retryAfterMs ?? 1000);
     const retry = await attemptSend();
-    return { ok: retry.ok, status: retry.status };
+    return { ok: retry.ok, status: retry.status, detail: retry.detail };
   }
 
   if (first.status === 0 || first.status >= 500) {
     const retry = await attemptSend();
-    return { ok: retry.ok, status: retry.status };
+    return { ok: retry.ok, status: retry.status, detail: retry.detail };
   }
 
-  return { ok: false, status: first.status };
+  return { ok: false, status: first.status, detail: first.detail };
 }
 
 export default async function handler(req: ApiReq, res: ServerResponse) {
-  if (req.method !== 'POST') {
-    return sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
-  }
-
-  if (!isOriginAllowed(req)) {
-    return sendJson(res, 403, { ok: false, error: 'forbidden' });
-  }
-
-  const contentType = getHeader(req, 'content-type').toLowerCase();
-  if (
-    contentType &&
-    !contentType.includes('application/json') &&
-    !contentType.includes('application/x-www-form-urlencoded')
-  ) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-
-  let rawBody: string | null = null;
   try {
-    rawBody = await readRawBody(req);
+    if (req.method === 'GET') {
+      const parsedUrl = new URL(req.url || '/', 'http://localhost');
+      if (parsedUrl.searchParams.get('check') === '1') {
+        const clientIp = getClientIp(req);
+        if (!checkHealthRateLimit(clientIp)) {
+          return sendJson(res, 429, { ok: false, error: 'rate_limited' });
+        }
+
+        const botToken = cleanEnvValue(process.env.TELEGRAM_BOT_TOKEN);
+        const chatId = cleanEnvValue(process.env.TELEGRAM_CHAT_ID);
+        const threadId = parseThreadId(cleanEnvValue(process.env.TELEGRAM_THREAD_ID));
+
+        return sendJson(res, 200, {
+          ok: true,
+          env: {
+            token: Boolean(botToken),
+            chatId: Boolean(chatId),
+            threadId: threadId !== undefined,
+          },
+          runtime: 'node',
+          version: '1',
+        });
+      }
+
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
+    }
+
+    if (req.method !== 'POST') {
+      return sendJson(res, 405, { ok: false, error: 'method_not_allowed' });
+    }
+
+    if (!isOriginAllowed(req)) {
+      return sendJson(res, 403, { ok: false, error: 'origin_not_allowed' });
+    }
+
+    const contentType = getHeader(req, 'content-type').toLowerCase();
+    if (
+      contentType &&
+      !contentType.includes('application/json') &&
+      !contentType.includes('application/x-www-form-urlencoded') &&
+      !contentType.includes('text/plain')
+    ) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'content_type' });
+    }
+
+    let rawBody: string | null = null;
+    try {
+      rawBody = await readRawBody(req);
+    } catch {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'body' });
+    }
+
+    if (rawBody === null) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'body' });
+    }
+
+    const parsedBody = parseBody(req, rawBody);
+    if (!parsedBody) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'body' });
+    }
+
+    const payload = normalizePayload(parsedBody);
+    if (!payload) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'body' });
+    }
+
+    // Silent spam drop for honeypot or faster-than-1s submission
+    if (payload.honeypot.length > 0) {
+      return sendJson(res, 200, { ok: true });
+    }
+    if (payload.startedAtMs !== null) {
+      const elapsedMs = Date.now() - payload.startedAtMs;
+      if (elapsedMs >= 0 && elapsedMs < MIN_SUBMIT_MS) {
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    // Rate limit per IP and globally
+    const clientIp = getClientIp(req);
+    if (!checkRateLimit(clientIp)) {
+      return sendJson(res, 429, { ok: false, error: 'rate_limited' });
+    }
+
+    // Required field validation (message, phone, trade, and package are optional)
+    if (!payload.consent) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'consent' });
+    }
+    if (payload.email && !isValidEmail(payload.email)) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'email' });
+    }
+    if (!payload.name && !payload.email) {
+      return sendJson(res, 400, { ok: false, error: 'validation', field: 'name' });
+    }
+
+    const botToken = cleanEnvValue(process.env.TELEGRAM_BOT_TOKEN);
+    const chatId = cleanEnvValue(process.env.TELEGRAM_CHAT_ID);
+    const missing: string[] = [];
+    if (!botToken) missing.push('TELEGRAM_BOT_TOKEN');
+    if (!chatId) missing.push('TELEGRAM_CHAT_ID');
+
+    if (missing.length > 0) {
+      return sendJson(res, 503, { ok: false, error: 'missing_env', missing });
+    }
+
+    const threadId = parseThreadId(cleanEnvValue(process.env.TELEGRAM_THREAD_ID));
+
+    const text = buildTelegramText(payload);
+    const delivery = await sendTelegramMessage(botToken, chatId, threadId, text);
+
+    if (!delivery.ok) {
+      console.error('[enquiry] delivery_failed', delivery.status, delivery.detail);
+      return sendJson(res, 502, {
+        ok: false,
+        error: 'delivery_failed',
+        detail: delivery.detail,
+      });
+    }
+
+    return sendJson(res, 200, { ok: true });
   } catch {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
+    return sendJson(res, 500, {
+      ok: false,
+      error: 'delivery_failed',
+      detail: 'Unexpected server error',
+    });
   }
-
-  if (rawBody === null) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-
-  const parsedBody = parseBody(req, rawBody);
-  if (!parsedBody) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-
-  const payload = normalizePayload(parsedBody);
-  if (!payload) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-
-  // Silent spam drop for honeypot or faster-than-2s submission
-  if (payload.honeypot.length > 0) {
-    return sendJson(res, 200, { ok: true });
-  }
-  if (payload.startedAtMs !== null && Date.now() - payload.startedAtMs < MIN_SUBMIT_MS) {
-    return sendJson(res, 200, { ok: true });
-  }
-
-  // Rate limit per IP and globally
-  const clientIp = getClientIp(req);
-  if (!checkRateLimit(clientIp)) {
-    return sendJson(res, 429, { ok: false, error: 'rate_limited' });
-  }
-
-  // Required field validation
-  if (!payload.consent) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-  if (payload.email && !isValidEmail(payload.email)) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-  if (!payload.name && !payload.email) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-  if (!payload.message && !payload.phone) {
-    return sendJson(res, 400, { ok: false, error: 'validation' });
-  }
-
-  const botToken = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
-  if (!botToken || !chatId) {
-    return sendJson(res, 503, { ok: false, error: 'unavailable' });
-  }
-
-  const rawThreadId = (process.env.TELEGRAM_THREAD_ID || '').trim();
-  const threadIdNum = rawThreadId ? Number(rawThreadId) : undefined;
-  const threadId =
-    typeof threadIdNum === 'number' && Number.isInteger(threadIdNum) && threadIdNum > 0
-      ? threadIdNum
-      : undefined;
-
-  const text = buildTelegramText(payload);
-  const delivery = await sendTelegramMessage(botToken, chatId, threadId, text);
-
-  if (!delivery.ok) {
-    console.error('telegram_delivery_failed', delivery.status);
-    return sendJson(res, 502, { ok: false, error: 'delivery_failed' });
-  }
-
-  return sendJson(res, 200, { ok: true });
 }

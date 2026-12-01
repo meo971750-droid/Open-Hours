@@ -112,7 +112,7 @@ export default function PricingSalesModal({
     if (!salesName.trim()) {
       newErrors.name = 'Please provide your name.';
     }
-    if (!salesEmail.trim() || !/^\S+@\S+\.\S+$/.test(salesEmail.trim())) {
+    if (!salesEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(salesEmail.trim())) {
       newErrors.email = 'Please provide a valid email address.';
     }
     if (!salesConsent) {
@@ -374,7 +374,7 @@ export default function PricingSalesModal({
                   if (salesErrors.email) setSalesErrors((prev) => ({ ...prev, email: '' }));
                 }}
                 onBlur={() => {
-                  if (salesEmail.trim() && !/^\S+@\S+\.\S+$/.test(salesEmail.trim())) {
+                  if (salesEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(salesEmail.trim())) {
                     setSalesErrors((prev) => ({
                       ...prev,
                       email: 'Please provide a valid email address.',

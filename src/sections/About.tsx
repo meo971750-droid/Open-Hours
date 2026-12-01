@@ -178,7 +178,7 @@ export default function About({ onOpenPrivacy }: AboutProps) {
     if (!fullName.trim() || fullName.trim().length < 2) {
       newErrors.fullName = 'Please enter your name.';
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
       newErrors.email = 'Please enter a valid email address.';
     }
     if (!message.trim()) {
@@ -630,7 +630,7 @@ export default function About({ onOpenPrivacy }: AboutProps) {
                           if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
                         }}
                         onBlur={() => {
-                          if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+                          if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
                             setErrors((prev) => ({ ...prev, email: 'Please enter a valid email address.' }));
                           }
                         }}

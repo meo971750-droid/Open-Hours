@@ -146,7 +146,7 @@ export default function AuditModal({
     name: touched.name && !name.trim() ? 'Please enter your name or business name.' : '',
     town: touched.town && !town.trim() ? 'Please enter your town or area.' : '',
     email:
-      touched.email && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      touched.email && (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()))
         ? 'Please enter a valid email address.'
         : '',
   };
@@ -168,7 +168,7 @@ export default function AuditModal({
       setErrorMessage('Please enter your town or area.');
       return;
     }
-    if (!email.trim() || !email.includes('@') || !email.includes('.')) {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
