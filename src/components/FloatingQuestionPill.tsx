@@ -11,6 +11,7 @@ import { config } from '../config';
 import { CONTACT, CTA_CONFIG, FOUNDER, devPlaceholder } from '../content';
 import { useConsent } from '../lib/consent';
 import { subscribeScroll } from '../lib/scrollHub';
+import { submitEnquiry } from '../lib/submitEnquiry';
 
 interface FloatingQuestionPillProps {
   isModalOpen?: boolean;
@@ -49,10 +50,11 @@ export default function FloatingQuestionPill({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [fallbackNotice, setFallbackNotice] = useState('');
+  const [fallbackNotice, setFallbackNotice] = useState<React.ReactNode | null>(null);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const formStartedAtRef = useRef<number>(Date.now());
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -119,8 +121,6 @@ export default function FloatingQuestionPill({
   const founderPhoto = (config.founderPhoto || FOUNDER.photo || '').trim();
   const showAvatar = Boolean(founderPhoto && !avatarFailed);
   const responseTime = (config.responseTime || CTA_CONFIG.responseTime || '24 hours').trim();
-
-  const endpoint = (config.formEndpoint || CTA_CONFIG.formEndpoint || '').trim();
   const cleanEmail = (() => {
     const candidate = config.email || CTA_CONFIG.email || CONTACT.email || '';
     if (!candidate || candidate.includes('[')) return '';
@@ -154,17 +154,18 @@ export default function FloatingQuestionPill({
 
   const handleOpenForm = () => {
     setErrorMessage('');
-    setFallbackNotice('');
+    setFallbackNotice(null);
+    formStartedAtRef.current = Date.now();
     setMode('form');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (honeypot) return;
+    if (isSubmitting) return;
 
     setTouched({ name: true, businessDetails: true, email: true });
     setErrorMessage('');
-    setFallbackNotice('');
+    setFallbackNotice(null);
 
     if (!name.trim() || name.trim().length < 2) {
       setErrorMessage('Please enter your name.');
@@ -185,58 +186,52 @@ export default function FloatingQuestionPill({
 
     setIsSubmitting(true);
 
-    const payload = {
-      name: name.trim(),
-      businessDetails: businessDetails.trim(),
-      email: email.trim(),
-      note: note.trim(),
-      source: 'floating-question-widget',
-      submittedAt: new Date().toISOString(),
-    };
-
-    if (!endpoint) {
-      console.warn(
-        'config.formEndpoint is not configured. Falling back to prefilled email client link.'
-      );
-      setIsSubmitting(false);
-
-      const subject = `Question from ${name.trim()} (${businessDetails.trim()})`;
-      const bodyLines = [
-        `Name: ${name.trim()}`,
-        `Business details: ${businessDetails.trim()}`,
-        `Email: ${email.trim()}`,
-        note.trim() ? `Question: ${note.trim()}` : '',
-      ].filter(Boolean);
-
-      window.location.href = `mailto:${encodeURIComponent(
-        fallbackEmail
-      )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-        bodyLines.join('\n')
-      )}`;
-
-      setFallbackNotice(
-        `Your question was prepared in your email app. If it did not open automatically, please email ${fallbackEmail}.`
-      );
-      return;
-    }
+    const subject = `Question from ${name.trim()} (${businessDetails.trim()})`;
+    const bodyLines = [
+      `Name: ${name.trim()}`,
+      `Business details: ${businessDetails.trim()}`,
+      `Email: ${email.trim()}`,
+      note.trim() ? `Question: ${note.trim()}` : '',
+    ].filter(Boolean);
+    const mailtoUrl = `mailto:${encodeURIComponent(
+      fallbackEmail
+    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
+      bodyLines.join('\n')
+    )}`;
 
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const result = await submitEnquiry({
+        formId: 'floating-question-widget',
+        formLabel: 'Floating question widget',
+        fields: {
+          name: name.trim(),
+          email: email.trim(),
+          trade: businessDetails.trim(),
+          message: note.trim() || `Question from ${businessDetails.trim()}`,
+        },
+        consent,
+        startedAt: formStartedAtRef.current,
+        honeypot,
       });
 
-      if (!response.ok) {
-        throw new Error(`Server returned status ${response.status}`);
+      if (result.error === 'in_progress') {
+        return;
+      }
+
+      if (!result.ok) {
+        setFallbackNotice(
+          <>
+            We could not send that. Please try again, or email us at{' '}
+            <a href={mailtoUrl} className="underline font-semibold text-[#14624F]">
+              {fallbackEmail}
+            </a>
+            .
+          </>
+        );
+        return;
       }
 
       setIsSubmitted(true);
-    } catch (err) {
-      console.error('Failed to submit floating widget form:', err);
-      setFallbackNotice(
-        `Could not send right now. Please email us directly at ${fallbackEmail}.`
-      );
     } finally {
       setIsSubmitting(false);
     }

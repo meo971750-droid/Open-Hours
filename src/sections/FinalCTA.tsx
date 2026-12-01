@@ -5,6 +5,7 @@ import { config } from '../config';
 import { CTA_CONFIG, CONTACT, devPlaceholder } from '../content';
 import { useAnimationInView } from '../hooks/useAnimationInView';
 import { preloadSectionAndNext } from '../components/LazySection';
+import { submitEnquiry } from '../lib/submitEnquiry';
 
 interface FinalCTAProps {
   onOpenAudit?: () => void;
@@ -20,14 +21,14 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [fallbackNotice, setFallbackNotice] = useState('');
+  const [fallbackNotice, setFallbackNotice] = useState<React.ReactNode | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const startedAtRef = useRef<number>(Date.now());
 
   const tiers = config.pricing?.tiers || [];
   const ctaSubline =
     config.cta?.text || "Let's see what customers find when they look for your trade.";
   const responseTime = (config.responseTime || CTA_CONFIG.responseTime || '').trim();
-  const endpoint = (config.formEndpoint || CTA_CONFIG.formEndpoint || '').trim();
 
   const cleanEmail = (() => {
     const candidate = config.email || CTA_CONFIG.email || CONTACT.email || '';
@@ -62,10 +63,10 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
 
   const handleQuickEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage('');
-    setFallbackNotice('');
+    if (isSubmitting) return;
 
-    if (honeypot) return;
+    setErrorMessage('');
+    setFallbackNotice(null);
 
     const trimmed = quickEmail.trim();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
@@ -83,49 +84,45 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
     setIsSubmitting(true);
     setStatusMessage('Sending your email...');
 
-    // Never simulate success if endpoint is empty: use mailto fallback
-    if (!endpoint) {
-      console.warn(
-        'config.formEndpoint is not configured. Falling back to prefilled email client link.'
-      );
-      setIsSubmitting(false);
-
-      const subject = 'Website enquiry — Open Hours';
-      const body = `Hi Open Hours,\n\nPlease reply to ${trimmed} about a new website for my business.`;
-      window.location.href = `mailto:${encodeURIComponent(
-        fallbackEmail
-      )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-      setFallbackNotice(
-        `Your reply request was prepared in your email app. If it did not open automatically, please email ${fallbackEmail}.`
-      );
-      setStatusMessage('Enquiry opened in email client.');
-      return;
-    }
+    const subject = 'Website enquiry — Open Hours';
+    const body = `Hi Open Hours,\n\nPlease reply to ${trimmed} about a new website for my business.`;
+    const mailtoUrl = `mailto:${encodeURIComponent(
+      fallbackEmail
+    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const result = await submitEnquiry({
+        formId: 'final-cta-email',
+        formLabel: 'Final CTA quick email',
+        fields: {
           email: trimmed,
-          source: 'final-cta-quick-email',
-          submittedAt: new Date().toISOString(),
-        }),
+          message: 'Quick email enquiry from final CTA',
+        },
+        consent: consentAccepted,
+        startedAt: startedAtRef.current,
+        honeypot,
       });
 
-      if (!response.ok) {
-        throw new Error(`Server returned status ${response.status}`);
+      if (result.error === 'in_progress') {
+        return;
+      }
+
+      if (!result.ok) {
+        setFallbackNotice(
+          <>
+            We could not send that. Please try again, or email us at{' '}
+            <a href={mailtoUrl} className="underline font-semibold text-white">
+              {fallbackEmail}
+            </a>
+            .
+          </>
+        );
+        setStatusMessage('Submission error. Please email us directly.');
+        return;
       }
 
       setIsSubmitted(true);
       setStatusMessage('Email received. We will reply shortly.');
-    } catch (err) {
-      console.error('Failed to submit final CTA email:', err);
-      setFallbackNotice(
-        `Could not send right now. Please email us directly at ${fallbackEmail}.`
-      );
-      setStatusMessage('Submission error. Please email us directly.');
     } finally {
       setIsSubmitting(false);
     }

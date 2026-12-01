@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, Loader2, X } from 'lucide-react';
 import type { BuilderFeatureConfig } from '../config';
-import { CONTACT, FORM_ENDPOINT } from '../content';
+import { CONTACT, config } from '../content';
+import { submitEnquiry } from '../lib/submitEnquiry';
 
 export interface PricingSalesModalProps {
   selectedPackage: string;
@@ -37,10 +38,11 @@ export default function PricingSalesModal({
   const [salesErrors, setSalesErrors] = useState<Record<string, string>>({});
   const [salesSubmitting, setSalesSubmitting] = useState(false);
   const [salesSubmitted, setSalesSubmitted] = useState(false);
-  const [salesStatus, setSalesStatus] = useState<string | null>(null);
+  const [salesStatus, setSalesStatus] = useState<React.ReactNode | null>(null);
 
   const modalRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
+  const startedAtRef = useRef<number>(Date.now());
 
   useEffect(() => {
     setSalesMessage(initialSummaryMessage);
@@ -104,7 +106,7 @@ export default function PricingSalesModal({
 
   const handleSalesSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (salesHoneypot) return;
+    if (salesSubmitting) return;
 
     const newErrors: Record<string, string> = {};
     if (!salesName.trim()) {
@@ -125,62 +127,65 @@ export default function PricingSalesModal({
     setSalesSubmitting(true);
     setSalesStatus(null);
 
-    const payload = {
-      tag: 'Custom build',
-      name: salesName.trim(),
-      email: salesEmail.trim(),
-      phone: salesPhone.trim(),
-      startingPackage: selectedPackage,
-      pages,
-      oneTimeTotal,
-      monthlyTotal,
-      selectedFeatures: selectedVisibleFeatures.map((f) => ({
-        id: f.id,
-        name: f.name,
-        price: f.price,
-        billing: f.billing,
-      })),
-      message: salesMessage.trim(),
-      submittedAt: new Date().toISOString(),
-    };
+    const fallbackEmail =
+      (config.email && !config.email.includes('[') ? config.email.trim() : '') ||
+      (CONTACT.email && !CONTACT.email.startsWith('[') ? CONTACT.email : '') ||
+      'hello@openhours.studio';
+    const mailSubject = `Custom build quote request from ${salesName.trim()}`;
+    const mailBody = `Name: ${salesName.trim()}\nEmail: ${salesEmail.trim()}\nPhone: ${salesPhone.trim()}\nTag: Custom build\n\n${salesMessage.trim()}`;
+    const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
+      mailSubject
+    )}&body=${encodeURIComponent(mailBody)}`;
 
-    const activeEndpoint = FORM_ENDPOINT && !FORM_ENDPOINT.startsWith('[') ? FORM_ENDPOINT : '';
-
-    if (!activeEndpoint || !activeEndpoint.trim()) {
-      setSalesSubmitting(false);
-      const fallbackEmail =
-        CONTACT.email && !CONTACT.email.startsWith('[')
-          ? CONTACT.email
-          : 'hello@openhours.studio';
-      const mailSubject = `Custom build quote request from ${salesName.trim()}`;
-      const mailBody = `Name: ${salesName.trim()}\nEmail: ${salesEmail.trim()}\nPhone: ${salesPhone.trim()}\nTag: Custom build\n\n${salesMessage.trim()}`;
-
-      window.location.href = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
-        mailSubject
-      )}&body=${encodeURIComponent(mailBody)}`;
-
-      setSalesStatus(
-        `Form endpoint is pending setup. Your enquiry was prepared in your email client. If it did not open automatically, please send your email directly to ${fallbackEmail}.`
-      );
-      return;
-    }
+    const packageLabel =
+      selectedPackage === 'scratch' ? 'Started from scratch' : selectedTierName || selectedPackage;
 
     try {
-      const res = await fetch(activeEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const result = await submitEnquiry({
+        formId: 'pricing-custom-package',
+        formLabel: 'Custom package request',
+        fields: {
+          name: salesName.trim(),
+          email: salesEmail.trim(),
+          phone: salesPhone.trim(),
+          package: packageLabel,
+          message: salesMessage.trim() || `Custom package estimate (${pages} pages)`,
+          builderSummary: {
+            startingPackage: packageLabel,
+            pages,
+            selectedFeatures: selectedVisibleFeatures.map((f) => ({
+              id: f.id,
+              name: f.name,
+              price: f.price,
+              billing: f.billing,
+            })),
+            oneTimeTotal,
+            monthlyTotal,
+          },
+        },
+        consent: salesConsent,
+        startedAt: startedAtRef.current,
+        honeypot: salesHoneypot,
       });
 
-      if (!res.ok) {
-        throw new Error(`Server returned ${res.status}`);
+      if (result.error === 'in_progress') {
+        return;
+      }
+
+      if (!result.ok) {
+        setSalesStatus(
+          <>
+            We could not send that. Please try again, or email us at{' '}
+            <a href={mailtoUrl} className="underline font-semibold text-[#14624F]">
+              {fallbackEmail}
+            </a>
+            .
+          </>
+        );
+        return;
       }
 
       setSalesSubmitted(true);
-    } catch {
-      setSalesStatus(
-        'Could not deliver your enquiry right now. Please try again or reach out directly.'
-      );
     } finally {
       setSalesSubmitting(false);
     }

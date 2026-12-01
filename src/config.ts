@@ -1,3 +1,5 @@
+import { resolvePricingFaqs } from './lib/faqTemplate';
+
 export interface HeroProofAvatar {
   src: string;
   localSrc?: string;
@@ -348,6 +350,20 @@ export interface PricingFaqItem {
   answer: string;
 }
 
+export interface FaqVarsConfig {
+  cancelTerms: string;
+  enquiryDelivery: string;
+  changesAfterLaunch: string;
+  paymentTerms: string;
+}
+
+export interface FaqItemConfig {
+  id: string;
+  q: string;
+  a: string;
+  showIf?: boolean | ((cfg: AppConfig) => boolean);
+}
+
 export interface PricingConfig {
   pill: string;
   title: string;
@@ -491,6 +507,8 @@ export interface AppConfig {
   whyChooseUs: WhyChooseUsConfig;
   pricing: PricingConfig;
   pricingFaqs: PricingFaqItem[];
+  faqVars: FaqVarsConfig;
+  faqs: FaqItemConfig[];
   builder: BuilderConfig;
   promises: string[];
   coreEssentials: CoreEssentialItem[];
@@ -616,7 +634,7 @@ export const config: AppConfig = {
   workingModelLine: 'Direct with the founder. No account managers.',
   contactSubtitle: 'Tell us about your business and we will reply in writing.',
   responseTime: '24 hours',
-  formEndpoint: '',
+  formEndpoint: '/api/enquiry',
   bookingUrl: '',
   liveDemoUrl: '',
   founderPhoto: 'https://i.ibb.co.com/6cJH7T24/Profile-Pic.png',
@@ -1185,12 +1203,101 @@ export const config: AppConfig = {
     deliveryNote: '',
     smallPrint: '',
   },
-  pricingFaqs: [
-    { question: 'What is the monthly fee for?', answer: '' },
-    { question: 'Can I cancel the monthly plan?', answer: '' },
-    { question: 'Are prices shown with or without VAT?', answer: '' },
-    { question: "What does 'from' mean?", answer: '' },
-    { question: 'Are voice call costs included?', answer: '' },
+  get pricingFaqs(): PricingFaqItem[] {
+    return resolvePricingFaqs(config).map((item) => ({
+      question: item.q,
+      answer: item.a,
+    }));
+  },
+  faqVars: {
+    cancelTerms: '',
+    enquiryDelivery: '',
+    changesAfterLaunch: '',
+    paymentTerms: '',
+  },
+  faqs: [
+    {
+      id: 'cost',
+      q: 'How much does a website cost?',
+      a: 'The intro call is free. Packages include {{tiersList}}. All prices are from prices, and your final fixed price is confirmed in writing before work starts.',
+    },
+    {
+      id: 'monthly',
+      q: 'What is the monthly fee for?',
+      a: 'The monthly plan covers ongoing upkeep and updates for your site and profile, including {{monthlyItems}}.',
+    },
+    {
+      id: 'cancel',
+      q: 'Can I cancel the monthly plan?',
+      a: '{{faqVars.cancelTerms}}',
+    },
+    {
+      id: 'time',
+      q: 'How long does it take?',
+      a: 'Most builds take around {{deliveryMin}} to {{deliveryMax}} working days once we have your photos and business details.',
+    },
+    {
+      id: 'need',
+      q: 'What do I need to send you to get started?',
+      a: 'Send photos of your recent work, a list of your services, the towns or counties you cover, and your contact details. Please do not send customer personal details.',
+    },
+    {
+      id: 'existing',
+      q: 'What if I already have a website?',
+      a: 'We rebuild it cleanly, move your usable content across and set up redirects for old page links so existing visitors and search links still land in the right place.',
+    },
+    {
+      id: 'google',
+      q: 'Can you help me show up on Google?',
+      a: 'Yes. We structure your site with local service and area pages and tidy up your Google Business Profile so local customers can find the trades and towns you cover. No honest agency can promise a specific ranking.',
+      showIf: (cfg) => Boolean(cfg.features.googleBusinessProfile || cfg.features.serviceAreaPages),
+    },
+    {
+      id: 'enquiries',
+      q: 'How do enquiries reach me?',
+      a: '{{faqVars.enquiryDelivery}}',
+    },
+    {
+      id: 'ai',
+      q: 'How do the AI reply and voice options work?',
+      a: 'Optional AI tools can reply to incoming messages within about a minute on supported channels, collect job details, and answer missed calls with a voice agent so you can follow up once you are off the job. Where an automated system responds, customers are told clearly.',
+      showIf: (cfg) =>
+        Boolean(
+          cfg.features.voiceAgent ||
+            cfg.features.aiLeadCapture ||
+            cfg.features.afterHoursAutoReply
+        ),
+    },
+    {
+      id: 'ownership',
+      q: 'Do I own my website and domain?',
+      a: 'Yes. Your domain, website files and content stay in your name, with no lock-in. If you decide to move elsewhere later, you take everything with you.',
+    },
+    {
+      id: 'changes',
+      q: 'How do changes work after my website goes live?',
+      a: '{{faqVars.changesAfterLaunch}}',
+    },
+    {
+      id: 'payments',
+      q: 'How do payments work?',
+      a: '{{faqVars.paymentTerms}}',
+    },
+    {
+      id: 'vat',
+      q: 'Are prices shown with or without VAT?',
+      a: '{{pricing.vatNote}}',
+    },
+    {
+      id: 'remote',
+      q: 'How do we work together and stay in touch?',
+      a: '{{workingModelLine}} We talk by {{contactChannels}}, and we confirm every decision in writing.',
+    },
+    {
+      id: 'custom',
+      q: 'Can you build something custom or outside the standard packages?',
+      a: 'Yes. Use the custom builder in the pricing section or tell us what you need on the intro call. We scope the work and give you a fixed written quote before anything begins.',
+    },
   ],
   builder: {
     title: 'Need something different?',

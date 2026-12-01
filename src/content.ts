@@ -7,6 +7,7 @@
  */
 
 import { config } from './config';
+import { resolveFaqs } from './lib/faqTemplate';
 
 export const SHOW_PRICING = true;
 
@@ -412,58 +413,13 @@ export const ABOUT_CONTENT = {
 export const FAQ_CONTENT = {
   pill: "FAQ",
   headline: "Frequently asked questions",
-  items: [
-    {
-      question: "Do I need a website if I get work by word of mouth?",
-      answer:
-        "Referrals are great, but customers still check Google and Facebook before they call. A clear, fast site validates that you are licensed, professional, and currently taking on work, making the referral much easier to convert into a booked quote.",
-    },
-    {
-      question: "Where are you based and is that a problem?",
-      answer:
-        "Open Hours is openly based in Bangladesh, working directly during Irish and Maltese business hours. You get direct video calls, a written contract, official euro invoices, and a GDPR data processing agreement. Because you own your domain and code outright, there is very little risk.",
-    },
-    {
-      question: "How long does it take?",
-      answer:
-        `Your 1-page website goes live in about ${DELIVERY.firstPageWorkingDays} working days once we have your photos and details. Full builds typically take about ${DELIVERY.liveWorkingDays} working days once you approve the concept.`,
-    },
-    {
-      question: "Is the 1-page website really at no cost?",
-      answer:
-        `Yes. We build a 1-page website for you at no cost, and hosting is included for ${FIRST_PAGE.hostingMonths} months. You register the domain in your own name (about €10 to 15 a year). After the first ${FIRST_PAGE.hostingMonths} months you can choose a care plan or take your files with you.`,
-    },
-    {
-      question: "What if I want more than one page?",
-      answer:
-        "We'll quote a fuller build in writing. You can start with the 1-page website and upgrade whenever you like, and the 1-page website can become the homepage of a larger build.",
-    },
-    {
-      question: "What do I need to provide?",
-      answer:
-        "Photos of your recent completed work, a list of your services, the towns or counties you cover, and your phone/email details. Please do not send customer personal details.",
-    },
-    {
-      question: "Do I own the website?",
-      answer:
-        "Yes: domain, site, and content are owned outright by you. We never hold client assets hostage. If you ever decide to host elsewhere, you take everything with you.",
-    },
-    {
-      question: "What if I already have a website?",
-      answer:
-        "We rebuild it cleanly and move your content across safely. We set up 301 redirects for every old page so you don't lose existing search visibility or broken links.",
-    },
-    {
-      question: "Can you promise more enquiries?",
-      answer:
-        "No. We build the best foundation, ensure your site loads instantly and makes calling effortless, and show you real numbers; nobody honest can promise a set number of enquiries or rankings.",
-    },
-    {
-      question: "Is there a contract?",
-      answer:
-        "Yes, a short written agreement for every project, including the 1-page website. Monthly care plans can be cancelled at any time.",
-    },
-  ],
+  get items() {
+    return resolveFaqs(config).map((item) => ({
+      id: item.id,
+      question: item.q,
+      answer: item.a,
+    }));
+  },
 };
 
 export const FINAL_CTA_CONTENT = {

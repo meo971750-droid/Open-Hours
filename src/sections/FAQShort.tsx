@@ -6,25 +6,13 @@ import Container from '../components/Container';
 import { FAQ_CONTENT } from '../content';
 import { getSectionHref } from '../lib/links';
 
-const SHORT_FAQ_QUESTIONS = [
-  'How long does it take?',
-  'Is the 1-page website really at no cost?',
-  'Do I own the website?',
-  'Can you promise more enquiries?',
-];
+const SHORT_FAQ_IDS = ['cost', 'need', 'ownership', 'custom'];
 
 export default function FAQShort() {
   // Find each question from FAQ_CONTENT.items in exact requested order
-  const shortItems = SHORT_FAQ_QUESTIONS.map((q) => {
-    const found = FAQ_CONTENT.items.find((item) => item.question.trim().toLowerCase() === q.trim().toLowerCase());
-    if (!found) {
-      if (import.meta.env.DEV) {
-        console.warn(`[FAQShort] Missing FAQ question: "${q}"`);
-      }
-      return null;
-    }
-    return found;
-  }).filter(Boolean) as (typeof FAQ_CONTENT.items)[0][];
+  const shortItems = SHORT_FAQ_IDS.map((id) =>
+    FAQ_CONTENT.items.find((item) => item.id === id) || null
+  ).filter(Boolean) as (typeof FAQ_CONTENT.items)[0][];
 
   // First item open by default
   const [openIndex, setOpenIndex] = useState<number | null>(0);

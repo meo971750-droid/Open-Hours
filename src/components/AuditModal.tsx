@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Check, MessageCircle, AlertCircle, Loader2 } from 'lucide-react';
 import {
-  FORM_ENDPOINT,
+  config,
   whatsappLink,
   CTA,
   DELIVERY,
 } from '../content';
+import { submitEnquiry } from '../lib/submitEnquiry';
 
 interface AuditModalProps {
   isOpen: boolean;
@@ -51,17 +52,21 @@ export default function AuditModal({
   // Form submission status & inline blur tracking
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'failure'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const [failureNotice, setFailureNotice] = useState<React.ReactNode | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   // Focus trap refs
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const startedAtRef = useRef<number>(Date.now());
 
   // Sync initial props when opened
   useEffect(() => {
     if (isOpen) {
       wasOpenRef.current = true;
+      startedAtRef.current = Date.now();
+      setFailureNotice(null);
       if (initialEmail) {
         setEmail(initialEmail);
       }
@@ -148,14 +153,11 @@ export default function AuditModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status === 'loading') return;
+
     setTouched({ name: true, town: true, email: true });
     setErrorMessage('');
-
-    // Honeypot check
-    if (honeypot) {
-      onClose();
-      return;
-    }
+    setFailureNotice(null);
 
     // Validation
     if (!name.trim()) {
@@ -181,43 +183,79 @@ export default function AuditModal({
 
     setStatus('loading');
 
+    const fallbackEmail =
+      (config.email && !config.email.includes('[') ? config.email.trim() : '') ||
+      'hello@openhours.studio';
+    const detailLines = [
+      `Town / Area: ${town.trim()}`,
+      websiteLink.trim() ? `Website / Page: ${websiteLink.trim()}` : '',
+      variant === 'feature' && idea.trim() ? `Feature idea: ${idea.trim()}` : '',
+    ].filter(Boolean);
+
+    const mailSubject =
+      variant === 'feature'
+        ? `Feature idea from ${name.trim()} (${trade})`
+        : `Website enquiry from ${name.trim()} (${trade})`;
+    const mailBody = [
+      `Name: ${name.trim()}`,
+      `Trade: ${trade}`,
+      `Email: ${email.trim()}`,
+      phone.trim() ? `Phone: ${phone.trim()}` : '',
+      ...detailLines,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
+      mailSubject
+    )}&body=${encodeURIComponent(mailBody)}`;
+
     try {
-      const endpoint = FORM_ENDPOINT as string;
-      if (endpoint && endpoint.trim() !== '') {
-        const payload: Record<string, unknown> = {
-          name,
+      const result = await submitEnquiry({
+        formId: variant === 'feature' ? 'audit-modal-feature' : 'audit-modal-enquiry',
+        formLabel: variant === 'feature' ? 'Feature idea modal' : 'Website enquiry modal',
+        fields: {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
           trade,
-          town,
-          websiteLink,
-          email,
-          phone,
-        };
+          message: detailLines.join('\n'),
+        },
+        consent,
+        startedAt: startedAtRef.current,
+        honeypot,
+      });
 
-        if (variant === 'feature') {
-          payload.topic = 'feature-idea';
-          if (idea.trim()) {
-            payload.idea = idea.trim();
-          }
-        }
+      if (result.error === 'in_progress') {
+        setStatus('idle');
+        return;
+      }
 
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-
-        if (!res.ok) {
-          throw new Error(`Server returned ${res.status}`);
-        }
-      } else {
-        // If FORM_ENDPOINT is not set (or empty), simulate 600ms latency then show success
-        await new Promise((resolve) => setTimeout(resolve, 600));
+      if (!result.ok) {
+        setStatus('failure');
+        setFailureNotice(
+          <>
+            We could not send that. Please try again, or email us at{' '}
+            <a href={mailtoUrl} className="underline font-semibold text-[#9E2F16]">
+              {fallbackEmail}
+            </a>
+            .
+          </>
+        );
+        return;
       }
 
       setStatus('success');
     } catch {
       setStatus('failure');
-      setErrorMessage('Could not send your request. Please try again or chat with us on WhatsApp.');
+      setFailureNotice(
+        <>
+          We could not send that. Please try again, or email us at{' '}
+          <a href={mailtoUrl} className="underline font-semibold text-[#9E2F16]">
+            {fallbackEmail}
+          </a>
+          .
+        </>
+      );
     }
   };
 
@@ -310,7 +348,11 @@ export default function AuditModal({
                   className="mb-4 p-3 rounded-xl bg-[#FDF2EE] border border-[#B43C1E]/35 text-[13px] text-[#9E2F16] flex items-center gap-2"
                 >
                   <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                  <span>{errorMessage || 'Could not send your request. Please try again or chat with us on WhatsApp.'}</span>
+                  <span>
+                    {failureNotice ||
+                      errorMessage ||
+                      'We could not send that. Please try again.'}
+                  </span>
                 </div>
               )}
 

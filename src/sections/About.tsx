@@ -16,6 +16,7 @@ import {
   config,
 } from '../content';
 import { useAnimationInView } from '../hooks/useAnimationInView';
+import { submitEnquiry } from '../lib/submitEnquiry';
 
 interface AboutProps {
   onOpenPrivacy?: () => void;
@@ -36,13 +37,14 @@ export default function About({ onOpenPrivacy }: AboutProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [submissionError, setSubmissionError] = useState<React.ReactNode | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
 
   const sectionRef = useRef<HTMLElement>(null);
   useAnimationInView(sectionRef, false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const startedAtRef = useRef<number>(Date.now());
 
   // Clean config-backed values (hide empty fields, never show bracket placeholders)
   const cleanEmail = (() => {
@@ -166,12 +168,10 @@ export default function About({ onOpenPrivacy }: AboutProps) {
     };
   }, []);
 
-  // Reused form submission handler (validation, honeypot, formEndpoint + mailto fallback)
+  // Reused form submission handler (validation, honeypot, submitEnquiry + mailto fallback)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Spam honeypot trap
-    if (honeypot) return;
+    if (isSubmitting) return;
 
     const newErrors: Record<string, string> = {};
     if (!fullName.trim() || fullName.trim().length < 2) {
@@ -198,69 +198,61 @@ export default function About({ onOpenPrivacy }: AboutProps) {
     setSubmissionError(null);
     setStatusMessage('Sending your enquiry...');
 
-    const payload = {
-      fullName: fullName.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      trade: selectedTrade,
-      packageOption: selectedOption,
-      message: message.trim(),
-      submittedAt: new Date().toISOString(),
-    };
+    const subject = `Enquiry from ${fullName.trim()}${
+      selectedTrade ? ` (${selectedTrade})` : ''
+    }`;
+    const bodyLines = [
+      `Name: ${fullName.trim()}`,
+      `Email: ${email.trim()}`,
+      phone.trim() ? `Phone/WhatsApp: ${phone.trim()}` : '',
+      selectedTrade ? `Trade: ${selectedTrade}` : '',
+      selectedOption ? `Interested in: ${selectedOption}` : '',
+      '',
+      'Business details & goals:',
+      message.trim(),
+    ].filter(Boolean);
 
-    // Never simulate success when endpoint is empty: fall back to mailto link
-    if (!endpoint) {
-      console.warn(
-        'config.formEndpoint is not configured. Falling back to prefilled email client link.'
-      );
-      setIsSubmitting(false);
-
-      const subject = `Enquiry from ${fullName.trim()}${
-        selectedTrade ? ` (${selectedTrade})` : ''
-      }`;
-      const bodyLines = [
-        `Name: ${fullName.trim()}`,
-        `Email: ${email.trim()}`,
-        phone.trim() ? `Phone/WhatsApp: ${phone.trim()}` : '',
-        selectedTrade ? `Trade: ${selectedTrade}` : '',
-        selectedOption ? `Interested in: ${selectedOption}` : '',
-        '',
-        'Business details & goals:',
-        message.trim(),
-      ].filter(Boolean);
-
-      const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
-        subject
-      )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
-
-      window.location.href = mailtoUrl;
-
-      setSubmissionError(
-        `Your enquiry has been prepared in your email app. If it did not open automatically, please email ${fallbackEmail}.`
-      );
-      setStatusMessage('Enquiry opened in email client.');
-      return;
-    }
+    const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const result = await submitEnquiry({
+        formId: 'contact-form',
+        formLabel: 'Contact form',
+        fields: {
+          name: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          trade: selectedTrade,
+          package: selectedOption,
+          message: message.trim(),
+        },
+        consent,
+        startedAt: startedAtRef.current,
+        honeypot,
       });
 
-      if (!response.ok) {
-        throw new Error(`Server returned status ${response.status}`);
+      if (result.error === 'in_progress') {
+        return;
+      }
+
+      if (!result.ok) {
+        setSubmissionError(
+          <>
+            We could not send that. Please try again, or email us at{' '}
+            <a href={mailtoUrl} className="underline font-semibold text-white">
+              {fallbackEmail}
+            </a>
+            .
+          </>
+        );
+        setStatusMessage('Submission error. Please email us directly.');
+        return;
       }
 
       setIsSubmitted(true);
       setStatusMessage('Enquiry received successfully.');
-    } catch (err) {
-      console.error('Failed to submit enquiry form:', err);
-      setSubmissionError(
-        `Could not deliver your enquiry right now. Please email us directly at ${fallbackEmail}.`
-      );
-      setStatusMessage('Submission error. Please email us directly.');
     } finally {
       setIsSubmitting(false);
     }
