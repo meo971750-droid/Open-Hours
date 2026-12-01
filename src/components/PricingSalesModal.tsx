@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Loader2, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Loader2, X } from 'lucide-react';
 import type { BuilderFeatureConfig } from '../config';
-import { CONTACT, config } from '../content';
+import { config } from '../content';
 import { submitEnquiry } from '../lib/submitEnquiry';
 
 export interface PricingSalesModalProps {
@@ -127,15 +127,18 @@ export default function PricingSalesModal({
     setSalesSubmitting(true);
     setSalesStatus(null);
 
-    const fallbackEmail =
-      (config.email && !config.email.includes('[') ? config.email.trim() : '') ||
-      (CONTACT.email && !CONTACT.email.startsWith('[') ? CONTACT.email : '') ||
-      'hello@openhours.studio';
+    const fallbackEmail = (() => {
+      const candidate = (config.email || '').trim();
+      if (!candidate || candidate.includes('[')) return '';
+      return candidate;
+    })();
     const mailSubject = `Custom build quote request from ${salesName.trim()}`;
     const mailBody = `Name: ${salesName.trim()}\nEmail: ${salesEmail.trim()}\nPhone: ${salesPhone.trim()}\nTag: Custom build\n\n${salesMessage.trim()}`;
-    const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
-      mailSubject
-    )}&body=${encodeURIComponent(mailBody)}`;
+    const mailtoUrl = fallbackEmail
+      ? `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
+          mailSubject
+        )}&body=${encodeURIComponent(mailBody)}`
+      : '';
 
     const packageLabel =
       selectedPackage === 'scratch' ? 'Started from scratch' : selectedTierName || selectedPackage;
@@ -174,13 +177,17 @@ export default function PricingSalesModal({
 
       if (!result.ok) {
         setSalesStatus(
-          <>
-            We could not send that. Please try again, or email us at{' '}
-            <a href={mailtoUrl} className="underline font-semibold text-[#14624F]">
-              {fallbackEmail}
-            </a>
-            .
-          </>
+          fallbackEmail ? (
+            <>
+              We could not send that. Please try again, or email us at{' '}
+              <a href={mailtoUrl} className="underline font-semibold text-[#8A1F11] hover:opacity-80">
+                {fallbackEmail}
+              </a>
+              .
+            </>
+          ) : (
+            <>We could not send that. Please try again in a few minutes.</>
+          )
         );
         return;
       }
@@ -446,10 +453,11 @@ export default function PricingSalesModal({
 
             {salesStatus && (
               <div
-                role="status"
-                className="p-3 rounded-xl bg-[#DDF4EA] border border-[#14624F]/25 text-xs text-[#0F4A3E] leading-relaxed"
+                role="alert"
+                className="p-3 rounded-xl bg-[#FDECEA] border border-[#F2B8B0] text-xs text-[#8A1F11] leading-relaxed flex items-start gap-2"
               >
-                {salesStatus}
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#8A1F11]" strokeWidth={1.75} aria-hidden="true" />
+                <span>{salesStatus}</span>
               </div>
             )}
 

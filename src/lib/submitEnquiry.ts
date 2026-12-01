@@ -88,9 +88,15 @@ export async function submitEnquiry({
     }
 
     if (!response.ok || !data?.ok) {
+      const status = response.status || 0;
+      const errorCode =
+        typeof data?.error === 'string' && data.error.trim()
+          ? data.error.trim()
+          : `http_${status}`;
+      console.warn('[enquiry]', status, errorCode);
       return {
         ok: false,
-        error: data?.error || `http_${response.status || 0}`,
+        error: errorCode,
       };
     }
 

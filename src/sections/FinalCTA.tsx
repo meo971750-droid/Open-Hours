@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Mail } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
 import { config } from '../config';
-import { CTA_CONFIG, CONTACT, devPlaceholder } from '../content';
+import { CTA_CONFIG } from '../content';
 import { useAnimationInView } from '../hooks/useAnimationInView';
 import { preloadSectionAndNext } from '../components/LazySection';
 import { submitEnquiry } from '../lib/submitEnquiry';
@@ -30,12 +30,11 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
     config.cta?.text || "Let's see what customers find when they look for your trade.";
   const responseTime = (config.responseTime || CTA_CONFIG.responseTime || '').trim();
 
-  const cleanEmail = (() => {
-    const candidate = config.email || CTA_CONFIG.email || CONTACT.email || '';
+  const fallbackEmail = (() => {
+    const candidate = (config.email || '').trim();
     if (!candidate || candidate.includes('[')) return '';
-    return candidate.trim();
+    return candidate;
   })();
-  const fallbackEmail = cleanEmail || devPlaceholder('hello@openhours.studio');
 
   const handleOpenContact = (tier?: (typeof tiers)[number]) => {
     const contactEl = document.getElementById('contact');
@@ -86,9 +85,11 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
 
     const subject = 'Website enquiry — Open Hours';
     const body = `Hi Open Hours,\n\nPlease reply to ${trimmed} about a new website for my business.`;
-    const mailtoUrl = `mailto:${encodeURIComponent(
-      fallbackEmail
-    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const mailtoUrl = fallbackEmail
+      ? `mailto:${encodeURIComponent(
+          fallbackEmail
+        )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+      : '';
 
     try {
       const result = await submitEnquiry({
@@ -109,15 +110,19 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
 
       if (!result.ok) {
         setFallbackNotice(
-          <>
-            We could not send that. Please try again, or email us at{' '}
-            <a href={mailtoUrl} className="underline font-semibold text-white">
-              {fallbackEmail}
-            </a>
-            .
-          </>
+          fallbackEmail ? (
+            <>
+              We could not send that. Please try again, or email us at{' '}
+              <a href={mailtoUrl} className="underline font-semibold text-[#8A1F11] hover:opacity-80">
+                {fallbackEmail}
+              </a>
+              .
+            </>
+          ) : (
+            <>We could not send that. Please try again in a few minutes.</>
+          )
         );
-        setStatusMessage('Submission error. Please email us directly.');
+        setStatusMessage('Submission error. Please try again.');
         return;
       }
 
@@ -400,10 +405,11 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
 
                 {fallbackNotice && (
                   <div
-                    role="status"
-                    className="p-3 rounded-[12px] bg-[#14624F]/30 border border-[#6FD6B0]/45 text-[12.5px] text-[#A8EBD3] leading-relaxed"
+                    role="alert"
+                    className="p-3 rounded-[12px] bg-[#FDECEA] border border-[#F2B8B0] text-[12.5px] text-[#8A1F11] leading-relaxed flex items-start gap-2"
                   >
-                    {fallbackNotice}
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#8A1F11]" strokeWidth={1.75} aria-hidden="true" />
+                    <span>{fallbackNotice}</span>
                   </div>
                 )}
               </form>

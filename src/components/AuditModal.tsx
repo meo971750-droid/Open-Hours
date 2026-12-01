@@ -183,9 +183,11 @@ export default function AuditModal({
 
     setStatus('loading');
 
-    const fallbackEmail =
-      (config.email && !config.email.includes('[') ? config.email.trim() : '') ||
-      'hello@openhours.studio';
+    const fallbackEmail = (() => {
+      const candidate = (config.email || '').trim();
+      if (!candidate || candidate.includes('[')) return '';
+      return candidate;
+    })();
     const detailLines = [
       `Town / Area: ${town.trim()}`,
       websiteLink.trim() ? `Website / Page: ${websiteLink.trim()}` : '',
@@ -205,9 +207,11 @@ export default function AuditModal({
     ]
       .filter(Boolean)
       .join('\n');
-    const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
-      mailSubject
-    )}&body=${encodeURIComponent(mailBody)}`;
+    const mailtoUrl = fallbackEmail
+      ? `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
+          mailSubject
+        )}&body=${encodeURIComponent(mailBody)}`
+      : '';
 
     try {
       const result = await submitEnquiry({
@@ -233,13 +237,17 @@ export default function AuditModal({
       if (!result.ok) {
         setStatus('failure');
         setFailureNotice(
-          <>
-            We could not send that. Please try again, or email us at{' '}
-            <a href={mailtoUrl} className="underline font-semibold text-[#9E2F16]">
-              {fallbackEmail}
-            </a>
-            .
-          </>
+          fallbackEmail ? (
+            <>
+              We could not send that. Please try again, or email us at{' '}
+              <a href={mailtoUrl} className="underline font-semibold text-[#8A1F11] hover:opacity-80">
+                {fallbackEmail}
+              </a>
+              .
+            </>
+          ) : (
+            <>We could not send that. Please try again in a few minutes.</>
+          )
         );
         return;
       }
@@ -248,13 +256,17 @@ export default function AuditModal({
     } catch {
       setStatus('failure');
       setFailureNotice(
-        <>
-          We could not send that. Please try again, or email us at{' '}
-          <a href={mailtoUrl} className="underline font-semibold text-[#9E2F16]">
-            {fallbackEmail}
-          </a>
-          .
-        </>
+        fallbackEmail ? (
+          <>
+            We could not send that. Please try again, or email us at{' '}
+            <a href={mailtoUrl} className="underline font-semibold text-[#8A1F11] hover:opacity-80">
+              {fallbackEmail}
+            </a>
+            .
+          </>
+        ) : (
+          <>We could not send that. Please try again in a few minutes.</>
+        )
       );
     }
   };
@@ -345,13 +357,13 @@ export default function AuditModal({
               {status === 'failure' && (
                 <div
                   role="alert"
-                  className="mb-4 p-3 rounded-xl bg-[#FDF2EE] border border-[#B43C1E]/35 text-[13px] text-[#9E2F16] flex items-center gap-2"
+                  className="mb-4 p-3 rounded-xl bg-[#FDECEA] border border-[#F2B8B0] text-[13px] text-[#8A1F11] flex items-start gap-2"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#8A1F11]" strokeWidth={1.75} aria-hidden="true" />
                   <span>
                     {failureNotice ||
                       errorMessage ||
-                      'We could not send that. Please try again.'}
+                      'We could not send that. Please try again in a few minutes.'}
                   </span>
                 </div>
               )}

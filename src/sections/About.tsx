@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   ArrowRight,
   ArrowUpRight,
@@ -212,9 +213,17 @@ export default function About({ onOpenPrivacy }: AboutProps) {
       message.trim(),
     ].filter(Boolean);
 
-    const mailtoUrl = `mailto:${encodeURIComponent(fallbackEmail)}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+    const submitFallbackEmail = (() => {
+      const candidate = (config.email || '').trim();
+      if (!candidate || candidate.includes('[')) return '';
+      return candidate;
+    })();
+
+    const mailtoUrl = submitFallbackEmail
+      ? `mailto:${encodeURIComponent(submitFallbackEmail)}?subject=${encodeURIComponent(
+          subject
+        )}&body=${encodeURIComponent(bodyLines.join('\n'))}`
+      : '';
 
     try {
       const result = await submitEnquiry({
@@ -239,15 +248,19 @@ export default function About({ onOpenPrivacy }: AboutProps) {
 
       if (!result.ok) {
         setSubmissionError(
-          <>
-            We could not send that. Please try again, or email us at{' '}
-            <a href={mailtoUrl} className="underline font-semibold text-white">
-              {fallbackEmail}
-            </a>
-            .
-          </>
+          submitFallbackEmail ? (
+            <>
+              We could not send that. Please try again, or email us at{' '}
+              <a href={mailtoUrl} className="underline font-semibold text-[#8A1F11] hover:opacity-80">
+                {submitFallbackEmail}
+              </a>
+              .
+            </>
+          ) : (
+            <>We could not send that. Please try again in a few minutes.</>
+          )
         );
-        setStatusMessage('Submission error. Please email us directly.');
+        setStatusMessage('Submission error. Please try again.');
         return;
       }
 
@@ -798,9 +811,10 @@ export default function About({ onOpenPrivacy }: AboutProps) {
                     <div
                       role="alert"
                       aria-live="polite"
-                      className="p-3.5 rounded-[12px] bg-[#14624F]/30 border border-[#6FD6B0]/45 text-[#A8EBD3] text-[13px] leading-relaxed"
+                      className="p-3.5 rounded-[12px] bg-[#FDECEA] border border-[#F2B8B0] text-[#8A1F11] text-[13px] leading-relaxed flex items-start gap-2"
                     >
-                      {submissionError}
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#8A1F11]" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{submissionError}</span>
                     </div>
                   )}
 
