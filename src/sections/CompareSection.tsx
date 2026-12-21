@@ -29,24 +29,16 @@ interface ResolvedCompareTab {
 function hasMonthlyUpdatesOrReportsInPackages(): boolean {
   const tiers = config.pricing?.tiers || [];
   for (const tier of tiers) {
-    for (const item of tier.monthlyItems || []) {
+    for (const item of tier.features || []) {
       if (item.flag && !config.features[item.flag]) continue;
-      const lower = item.label.toLowerCase();
+      const lower = item.text.toLowerCase();
       if (
         lower.includes('update') ||
         lower.includes('post') ||
         lower.includes('tuning') ||
+        lower.includes('optimisation') ||
         lower.includes('report') ||
         lower.includes('summary')
-      ) {
-        return true;
-      }
-    }
-    for (const feat of tier.features || []) {
-      const lower = feat.toLowerCase();
-      if (
-        lower.includes('monthly') &&
-        (lower.includes('update') || lower.includes('report') || lower.includes('summary'))
       ) {
         return true;
       }

@@ -170,17 +170,12 @@ const PricingTierCard = memo(function PricingTierCard({
 }) {
   const isStandard = tier.id === 'standard' || Boolean(tier.highlighted);
   const featuresMap = config.features as unknown as Record<string, boolean | number | undefined>;
-  const visibleSetupItems = (tier.setupItems || []).filter(
+  const visibleFeatures = (tier.features || []).filter(
     (item) => !item.flag || Boolean(featuresMap[item.flag])
   );
-  const visibleMonthlyItems = (tier.monthlyItems || []).filter(
-    (item) => !item.flag || Boolean(featuresMap[item.flag])
-  );
-  const showsAiAgent =
-    visibleSetupItems.some((item) => item.aiDisclosure) ||
-    visibleMonthlyItems.some((item) => item.aiDisclosure);
   const deliveryDays =
     typeof tier.deliveryDays === 'number' && tier.deliveryDays > 0 ? tier.deliveryDays : null;
+  const shortNoSetupFee = (config.pricing?.noSetupFeeNote || 'No set-up fee.').split('.')[0];
 
   return (
     <article
@@ -204,27 +199,27 @@ const PricingTierCard = memo(function PricingTierCard({
           </h3>
         </div>
 
-        {(tier.outcome || tier.description) && (
+        {(tier.tagline || tier.audience) && (
           <p className="text-[15px] leading-[1.55] text-[#475754] mb-5 min-h-[68px]">
-            {tier.outcome || tier.description}
+            {tier.tagline && (
+              <span className="block font-medium text-[#0B1B22] mb-1">{tier.tagline}</span>
+            )}
+            {tier.audience && <span className="block">{tier.audience}</span>}
           </p>
         )}
 
         <div className="mb-5">
-          <span className="text-[13px] text-[#475754] block mb-0.5 font-normal">from</span>
           <div className="flex items-baseline gap-2">
             <span className="text-[38px] sm:text-[42px] font-semibold tabular-nums text-[#0B1B22] leading-none">
-              {formatEuroAmount(tier.price)}
+              {formatEuroAmount(tier.monthly)}
             </span>
-            <span className="text-[14.5px] font-medium text-[#475754]">set-up</span>
+            <span className="text-[14.5px] font-medium text-[#475754]">/month</span>
           </div>
-          {typeof tier.monthlyPrice === 'number' && tier.monthlyPrice > 0 && (
-            <div className="mt-1.5 text-[16px] font-semibold tabular-nums text-[#14624F]">
-              + {formatEuroAmount(tier.monthlyPrice)} / month
-            </div>
+          {shortNoSetupFee && (
+            <p className="mt-1.5 text-[12.5px] text-[#475754] leading-snug">{shortNoSetupFee}</p>
           )}
-          {tier.priceNote && (
-            <p className="mt-1.5 text-[12.5px] text-[#475754] leading-snug">{tier.priceNote}</p>
+          {tier.note && (
+            <p className="mt-1.5 text-[12.5px] text-[#475754] leading-snug">{tier.note}</p>
           )}
         </div>
 
@@ -238,75 +233,50 @@ const PricingTierCard = memo(function PricingTierCard({
         <button
           type="button"
           onClick={() => onSelect(tier)}
+          aria-label={`${tier.cta || `Choose ${tier.name}`} — ${tier.name}`}
           className={`w-full h-[50px] rounded-full text-[15px] font-semibold flex items-center justify-center gap-2 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer px-4 ${
             isStandard
               ? 'oh-btn-primary text-white'
               : 'bg-[#050E0D] hover:bg-[#0F4A3E] text-white shadow-sm'
           }`}
         >
-          <span className="truncate">Choose {tier.name}</span>
+          <span className="truncate">{tier.cta || `Choose ${tier.name}`}</span>
           <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
         </button>
       </div>
 
-      {(visibleSetupItems.length > 0 || visibleMonthlyItems.length > 0) && (
+      {visibleFeatures.length > 0 && (
         <div className="mt-7 pt-6 border-t border-[rgba(11,27,34,0.08)] flex-1 flex flex-col justify-between gap-5">
           <div className="space-y-5">
-            {tier.everythingInLabel && (
+            {tier.outcome && (
+              <p className="text-[13.5px] leading-[1.5] text-[#475754]">{tier.outcome}</p>
+            )}
+
+            {tier.includesLine && (
               <p className="text-[13.5px] font-semibold text-[#14624F]">
-                {tier.everythingInLabel}
+                {tier.includesLine}
               </p>
             )}
 
-            {visibleSetupItems.length > 0 && (
-              <div>
-                <div className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#475754] mb-2.5">
-                  Set-up
-                </div>
-                <ul className="space-y-2.5">
-                  {visibleSetupItems.map((item, fIdx) => (
-                    <li
-                      key={fIdx}
-                      className="flex items-start gap-2.5 text-[14px] leading-[1.45] text-[#0B1B22]"
-                    >
-                      <div className="w-[18px] h-[18px] rounded-full bg-[#DDF4EA] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3 text-[#14624F]" strokeWidth={2.5} />
-                      </div>
-                      <span>{item.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {visibleMonthlyItems.length > 0 && (
-              <div>
-                <div className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#475754] mb-2.5">
-                  Every month
-                </div>
-                <ul className="space-y-2.5">
-                  {visibleMonthlyItems.map((item, mIdx) => (
-                    <li
-                      key={mIdx}
-                      className="flex items-start gap-2.5 text-[14px] leading-[1.45] text-[#0B1B22]"
-                    >
-                      <div className="w-[18px] h-[18px] rounded-full bg-[#DDF4EA] flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3 text-[#14624F]" strokeWidth={2.5} />
-                      </div>
-                      <span>{item.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <ul className="space-y-2.5">
+              {visibleFeatures.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-2.5 text-[14px] leading-[1.45] text-[#0B1B22]"
+                >
+                  <div className="w-[18px] h-[18px] rounded-full bg-[#DDF4EA] flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3 h-3 text-[#14624F]" strokeWidth={2.5} />
+                  </div>
+                  <span>
+                    {item.text}
+                    {item.note && (
+                      <span className="block text-[12px] text-[#475754] mt-0.5">{item.note}</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {showsAiAgent && (
-            <p className="pt-3 border-t border-[rgba(11,27,34,0.06)] text-[12px] text-[#475754] flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-[#14624F] shrink-0" strokeWidth={1.75} />
-              <span>The assistant always says it is an AI.</span>
-            </p>
-          )}
         </div>
       )}
     </article>
@@ -413,13 +383,9 @@ export default function Pricing({ onOpenAudit: _onOpenAudit }: PricingProps) {
 
   // Scroll and prefill helper
   const handleSelectPackage = useCallback((tier: PricingTierConfig) => {
-    const monthlyPart =
-      typeof tier.monthlyPrice === 'number' && tier.monthlyPrice > 0
-        ? ` + €${tier.monthlyPrice}/month`
-        : '';
     const detail = {
       option: tier.name,
-      message: `I'm interested in the ${tier.name} package (from €${tier.price.toLocaleString('en-IE')}${monthlyPart}).`,
+      message: `I'm interested in the ${tier.name} package (€${tier.monthly.toLocaleString('en-IE')}/month).`,
     };
     (window as Window & { __ohPendingContactPrefill?: unknown }).__ohPendingContactPrefill = detail;
     preloadSectionAndNext('contact', 'faq');
@@ -443,7 +409,7 @@ export default function Pricing({ onOpenAudit: _onOpenAudit }: PricingProps) {
   type StartingPackage = 'starter' | 'standard' | 'growth' | 'scratch';
 
   const starterTierPrice =
-    tiers.find((t) => t.id === 'starter')?.price ?? 790;
+    tiers.find((t) => t.id === 'starter')?.monthly ?? 300;
   const basePrice = builderConfig?.basePrice || starterTierPrice;
   const includedPages = builderConfig?.includedPages ?? 1;
   const pricePerExtraPage = builderConfig?.pricePerExtraPage || 0;
@@ -538,22 +504,22 @@ export default function Pricing({ onOpenAudit: _onOpenAudit }: PricingProps) {
           .filter((f) => f.billing === 'one-time')
           .reduce((sum, f) => sum + (f.price || 0), 0);
         const tierCustomSetupTotal = basePrice + tierSetupFeaturesCost;
-        const setupRatio = tierCustomSetupTotal / tier.price;
+        const setupRatio = tierCustomSetupTotal / tier.monthly;
 
         if (setupRatio < 1.05 || setupRatio > 1.20) {
           console.warn(
-            `[PricingBuilder] Selecting all set-up features for "${tier.name}" gives €${tierCustomSetupTotal} (${Math.round(setupRatio * 100)}% of €${tier.price}), which is outside the 105% to 120% target range.`
+            `[PricingBuilder] Selecting all set-up features for "${tier.name}" gives €${tierCustomSetupTotal} (${Math.round(setupRatio * 100)}% of €${tier.monthly}), which is outside the 105% to 120% target range.`
           );
         }
 
         const tierMonthlyTotal = tierFeatures
           .filter((f) => f.billing === 'monthly')
           .reduce((sum, f) => sum + (f.price || 0), 0);
-        if (tier.monthlyPrice > 0) {
-          const monthlyRatio = tierMonthlyTotal / tier.monthlyPrice;
+        if (tier.monthly > 0) {
+          const monthlyRatio = tierMonthlyTotal / tier.monthly;
           if (monthlyRatio < 1.05 || monthlyRatio > 1.20) {
             console.warn(
-              `[PricingBuilder] Selecting all monthly features for "${tier.name}" gives €${tierMonthlyTotal}/mo (${Math.round(monthlyRatio * 100)}% of €${tier.monthlyPrice}/mo), which is outside the 105% to 120% target range.`
+              `[PricingBuilder] Selecting all monthly features for "${tier.name}" gives €${tierMonthlyTotal}/mo (${Math.round(monthlyRatio * 100)}% of €${tier.monthly}/mo), which is outside the 105% to 120% target range.`
             );
           }
         }
@@ -648,13 +614,13 @@ export default function Pricing({ onOpenAudit: _onOpenAudit }: PricingProps) {
       const extraPagesForTier =
         typeof tierIncludedPages === 'number' ? Math.max(0, pages - tierIncludedPages) : 0;
       const effectiveSetupPrice =
-        tier.price + (pricePerExtraPage > 0 ? extraPagesForTier * pricePerExtraPage : 0);
+        tier.monthly + (pricePerExtraPage > 0 ? extraPagesForTier * pricePerExtraPage : 0);
 
       matches.push({
         tier,
         includedCount: matchCount,
         effectiveSetupPrice,
-        effectiveMonthlyPrice: tier.monthlyPrice,
+        effectiveMonthlyPrice: tier.monthly,
         isFullMatch: matchCount === selectedCount,
       });
     });
@@ -816,24 +782,45 @@ export default function Pricing({ onOpenAudit: _onOpenAudit }: PricingProps) {
         </div>
 
         {/* Estimate and optional notes below the three cards */}
-        {(pricingConfig?.estimateNote ||
-          pricingConfig?.termNote ||
-          pricingConfig?.vatNote ||
-          pricingConfig?.deliveryNote ||
-          pricingConfig?.smallPrint) && (
-          <div className="text-center text-[13px] text-[#475754] mb-20 max-w-2xl mx-auto space-y-1.5 leading-relaxed">
-            {pricingConfig?.estimateNote && <p>{pricingConfig.estimateNote}</p>}
-            {pricingConfig?.termNote && <p>{pricingConfig.termNote}</p>}
-            {pricingConfig?.vatNote && <p>{pricingConfig.vatNote}</p>}
-            {pricingConfig?.deliveryNote && <p>{pricingConfig.deliveryNote}</p>}
-            {pricingConfig?.smallPrint && <p>{pricingConfig.smallPrint}</p>}
-          </div>
-        )}
+        {(() => {
+          const showThirdPartyNote =
+            Boolean(pricingConfig?.thirdPartyNote) &&
+            (tiers.some((t) => Boolean(t.note?.trim())) ||
+              tiers.some((t) =>
+                t.features?.some(
+                  (f) => f.flag === 'voiceAgent' && Boolean(config.features?.voiceAgent)
+                )
+              ));
+          const hasAnyNote =
+            pricingConfig?.noSetupFeeNote ||
+            pricingConfig?.minTermNote ||
+            pricingConfig?.afterMinTerm ||
+            showThirdPartyNote ||
+            pricingConfig?.estimateNote ||
+            pricingConfig?.vatNote ||
+            pricingConfig?.termNote ||
+            pricingConfig?.deliveryNote ||
+            pricingConfig?.smallPrint;
+          if (!hasAnyNote) return null;
+          return (
+            <div className="text-center text-[13px] text-[#475754] mb-20 max-w-2xl mx-auto space-y-1.5 leading-relaxed">
+              {pricingConfig?.noSetupFeeNote && <p>{pricingConfig.noSetupFeeNote}</p>}
+              {pricingConfig?.minTermNote && <p>{pricingConfig.minTermNote}</p>}
+              {pricingConfig?.afterMinTerm && <p>{pricingConfig.afterMinTerm}</p>}
+              {showThirdPartyNote && <p>{pricingConfig.thirdPartyNote}</p>}
+              {pricingConfig?.estimateNote && <p>{pricingConfig.estimateNote}</p>}
+              {pricingConfig?.vatNote && <p>{pricingConfig.vatNote}</p>}
+              {pricingConfig?.termNote && <p>{pricingConfig.termNote}</p>}
+              {pricingConfig?.deliveryNote && <p>{pricingConfig.deliveryNote}</p>}
+              {pricingConfig?.smallPrint && <p>{pricingConfig.smallPrint}</p>}
+            </div>
+          );
+        })()}
 
         {/* ==================================================== */}
         {/* PART 2: BUILDER ("Need something different?")        */}
         {/* ==================================================== */}
-        {hasBuilderContent && basePrice > 0 && (
+        {Boolean(config.features?.pricingBuilder) && hasBuilderContent && basePrice > 0 && (
           <div className="mt-16 sm:mt-24 pt-14 border-t border-[rgba(11,27,34,0.1)]">
             {/* Builder Heading */}
             <div className="text-center mb-10 sm:mb-14">

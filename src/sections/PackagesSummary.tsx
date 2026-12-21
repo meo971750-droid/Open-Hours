@@ -62,7 +62,7 @@ export default function PackagesSummary() {
                   </div>
                   {pkg.monthlyAmount ? (
                     <div className="text-[13.5px] font-medium text-[#14624F] mb-3">
-                      + €{pkg.monthlyAmount} / month
+                      No set-up fee
                     </div>
                   ) : (
                     <div className="mb-3" />

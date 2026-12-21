@@ -11,7 +11,7 @@ export default function WhyOpenHours() {
   const shouldReduceMotion = useReducedMotion();
 
   const growthTier = (config.pricing?.tiers || []).find((p) => p.id === 'growth');
-  const tierName = growthTier?.name || 'Full Growth Engine';
+  const tierName = growthTier?.name || 'DOMINATE';
 
   const growth = config.growth || {
     theme: 'light',
@@ -34,10 +34,9 @@ export default function WhyOpenHours() {
   };
 
   // 1. Data from pricing tiers (growth)
-  const setupAmount = growthTier?.price;
-  const monthlyAmount = growthTier?.monthlyPrice;
-  const priceDisplay = setupAmount
-    ? `from €${setupAmount.toLocaleString('en-IE')}${monthlyAmount ? ` + €${monthlyAmount}/month` : ''}`
+  const monthlyAmount = growthTier?.monthly;
+  const priceDisplay = monthlyAmount
+    ? `€${monthlyAmount.toLocaleString('en-IE')}/month`
     : null;
 
   // Check matching promises for "Fixed price. A written quote before we start."
@@ -49,16 +48,13 @@ export default function WhyOpenHours() {
 
   // Feature-flagged bullets from growth tier
   const featuresMap = config.features as unknown as Record<string, boolean | number | undefined>;
-  const enabledSetup = (growthTier?.setupItems || []).filter(
-    (item) => !item.flag || Boolean(featuresMap[item.flag])
-  );
-  const enabledMonthly = (growthTier?.monthlyItems || []).filter(
+  const enabledFeatures = (growthTier?.features || []).filter(
     (item) => !item.flag || Boolean(featuresMap[item.flag])
   );
 
   const hasServiceAreaPages =
     Boolean(config.features.serviceAreaPages) ||
-    enabledSetup.some((f) => f.label.toLowerCase().includes('geo'));
+    enabledFeatures.some((f) => f.text.toLowerCase().includes('geo'));
 
   const card1Title = hasServiceAreaPages
     ? growth.cards?.pages?.title || 'Pages for every service and area'
@@ -76,18 +72,16 @@ export default function WhyOpenHours() {
     'Our responsive approach ensures your website and Google profile adapt to every screen and search.';
 
   const rawBullets: string[] = [
-    ...(growthTier?.everythingInLabel ? [growthTier.everythingInLabel] : []),
-    ...enabledSetup.map((i) => i.label),
-    ...enabledMonthly.map((i) => i.label),
+    ...(growthTier?.includesLine ? [growthTier.includesLine] : []),
+    ...enabledFeatures.map((i) => i.text),
   ];
 
   const fallbackBullets = [
-    'Voice agent',
-    'Old-client reactivation',
-    'Review engine',
-    'GEO & Google Ads set-up',
-    'Content and Google Business Profile posts',
-    'Monthly strategy call & reporting dashboard',
+    'AI voice assistant for customer enquiries',
+    'Advanced reputation and review management',
+    'Previous customer reactivation campaigns',
+    'Google Business Profile content and posting',
+    'Strategy and performance review',
   ];
 
   const bulletItems = rawBullets.length >= 4 ? rawBullets.slice(0, 8) : fallbackBullets;
@@ -132,7 +126,7 @@ export default function WhyOpenHours() {
         new CustomEvent('openhours:prefill-contact', {
           detail: {
             option: growthTier.name,
-            message: `I'm interested in the ${growthTier.name} package (from €${growthTier.price.toLocaleString('en-IE')} + €${growthTier.monthlyPrice}/month).`,
+            message: `I'm interested in the ${growthTier.name} package (€${growthTier.monthly.toLocaleString('en-IE')}/month).`,
           },
         })
       );
@@ -640,7 +634,7 @@ export default function WhyOpenHours() {
                     onClick={handleGetGrowth}
                     className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full border border-white text-white hover:bg-white/10 shadow-[0_0_24px_rgba(255,255,255,0.25)] hover:shadow-[0_0_32px_rgba(255,255,255,0.4)] text-sm font-semibold transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EBB894]"
                   >
-                    <span>Choose {tierName}</span>
+                    <span>{growthTier?.cta || `Choose ${tierName}`}</span>
                     <ArrowRight className="w-4 h-4 text-white" />
                   </button>
 

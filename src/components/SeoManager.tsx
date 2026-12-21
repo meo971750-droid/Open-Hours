@@ -31,10 +31,13 @@ function upsertCanonical(href: string) {
 
 export default function SeoManager({ currentPage }: SeoManagerProps) {
   useEffect(() => {
-    const lowestSetupTier = config.pricing.tiers[0];
-    const startingPriceCopy = lowestSetupTier
-      ? `Packages from €${lowestSetupTier.price.toLocaleString('en-IE')} set-up + €${lowestSetupTier.monthlyPrice.toLocaleString('en-IE')}/month.`
-      : '';
+    const tiers = config.pricing.tiers || [];
+    const startingPriceCopy =
+      tiers.length > 0
+        ? `Monthly packages: ${tiers
+            .map((t) => `${t.name} €${t.monthly.toLocaleString('en-IE')}/month`)
+            .join(', ')}. No set-up fee.`
+        : '';
 
     const routeMap: Record<SeoPageKey, { title: string; description: string; path: string }> = {
       home: {
@@ -79,26 +82,26 @@ export default function SeoManager({ currentPage }: SeoManagerProps) {
     upsertMetaTag('name', 'twitter:description', meta.description);
     upsertMetaTag('name', 'twitter:image', socialImageUrl);
 
-    const offerCatalogItems = config.pricing.tiers.map((tier) => ({
-      '@type': 'Offer',
-      name: tier.name,
-      description: `${tier.outcome} From €${tier.price.toLocaleString('en-IE')} set-up, plus €${tier.monthlyPrice.toLocaleString('en-IE')} per month.`,
-      priceSpecification: [
-        {
-          '@type': 'UnitPriceSpecification',
-          name: 'Set-up from',
-          price: String(tier.price),
-          priceCurrency: 'EUR',
-        },
-        {
-          '@type': 'UnitPriceSpecification',
-          name: 'Monthly plan from',
-          price: String(tier.monthlyPrice),
-          priceCurrency: 'EUR',
-          unitCode: 'MON',
-        },
-      ],
-    }));
+    const offerCatalogItems = config.pricing.tiers.map((tier) => {
+      const enabledNotes = (tier.features || [])
+        .filter((f) => (!f.flag || Boolean(config.features[f.flag])) && Boolean(f.note))
+        .map((f) => f.note)
+        .join(' ');
+      return {
+        '@type': 'Offer',
+        name: tier.name,
+        description: `${tier.outcome}${enabledNotes ? ` ${enabledNotes}` : ''} €${tier.monthly.toLocaleString('en-IE')}/month. No set-up fee. Minimum commitment: ${config.pricing.minTermMonths} months.`,
+        priceSpecification: [
+          {
+            '@type': 'UnitPriceSpecification',
+            name: 'Monthly plan',
+            price: String(tier.monthly),
+            priceCurrency: config.pricing.currency || 'EUR',
+            unitCode: 'MON',
+          },
+        ],
+      };
+    });
 
     const orgSchema: Record<string, unknown> = {
       '@context': 'https://schema.org',

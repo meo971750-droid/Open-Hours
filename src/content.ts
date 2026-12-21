@@ -21,7 +21,7 @@ export const CTA = {
 export const DELIVERY = {
   conceptWorkingDays: 3,   // homepage concept, counted from when we speak
   liveWorkingDays: 10,     // typical live date once we have photos and details
-  tiers: { starter: 7, standard: 10, growth: 14 },
+  tiers: { starter: 7, standard: 10, growth: 14, attract: 7, convert: 10, dominate: 14 },
   auditWorkingDays: 2,
   firstPageWorkingDays: 5,
 };
@@ -203,7 +203,7 @@ export const WHAT_IT_DOES_CONTENT = {
       icon: "ClipboardList",
       title: "Catches",
       description:
-        `A clear quote form asks for the project details you need, with call and message buttons one tap away. On ${config.pricing.tiers.find((t) => t.id === "standard")?.name ?? "Fast Replies"} and ${config.pricing.tiers.find((t) => t.id === "growth")?.name ?? "Full Growth Engine"}, customers can also send a photo of the job.`,
+        `A clear quote form asks for the project details you need, with call and message buttons one tap away. On ${config.pricing.tiers.find((t) => t.id === "standard")?.name ?? "CONVERT"} and ${config.pricing.tiers.find((t) => t.id === "growth")?.name ?? "DOMINATE"}, customers can also send a photo of the job.`,
     },
     {
       id: "records",
@@ -305,15 +305,15 @@ const tierById = (id: "starter" | "standard" | "growth") =>
   config.pricing.tiers.find((t) => t.id === id);
 
 export const SETUP_FROM = {
-  starter: tierById("starter")?.price ?? 990,
-  standard: tierById("standard")?.price ?? 1790,
-  growth: tierById("growth")?.price ?? 2900,
+  starter: tierById("starter")?.monthly ?? 300,
+  standard: tierById("standard")?.monthly ?? 600,
+  growth: tierById("growth")?.monthly ?? 1200,
 };
 
 export const CARE_FROM = {
-  starter: tierById("starter")?.monthlyPrice ?? 79,
-  standard: tierById("standard")?.monthlyPrice ?? 149,
-  growth: tierById("growth")?.monthlyPrice ?? 299,
+  starter: tierById("starter")?.monthly ?? 300,
+  standard: tierById("standard")?.monthly ?? 600,
+  growth: tierById("growth")?.monthly ?? 1200,
 };
 
 export const ADS_MANAGEMENT_FROM = 350;
@@ -340,11 +340,9 @@ const formatTierItems = (id: "starter" | "standard" | "growth"): string[] => {
   const tier = tierById(id);
   if (!tier) return [];
   const featuresMap = config.features as unknown as Record<string, boolean | number | undefined>;
-  const filterItem = (item: { flag?: string }) => !item.flag || Boolean(featuresMap[item.flag]);
-  return [
-    ...tier.setupItems.filter(filterItem).map((item) => item.label),
-    ...tier.monthlyItems.filter(filterItem).map((item) => `${item.label} (monthly)`),
-  ];
+  return (tier.features || [])
+    .filter((item) => !item.flag || Boolean(featuresMap[item.flag]))
+    .map((item) => (item.note ? `${item.text} (${item.note})` : item.text));
 };
 
 export const PACKAGES: PackageTier[] = [
@@ -375,15 +373,14 @@ export const PACKAGES: PackageTier[] = [
       tag: tier.tag,
       highlighted: tier.highlighted,
       description: tier.outcome,
-      price: `from €${tier.price.toLocaleString("en-IE")} set-up`,
-      setupAmount: tier.price,
-      monthlyAmount: tier.monthlyPrice,
-      priceNote: tier.priceNote,
-      careLine: `+ €${tier.monthlyPrice} / month${tier.priceNote ? ` · ${tier.priceNote}` : ""}`,
-      featuresHeading: tier.everythingInLabel,
+      price: `€${tier.monthly.toLocaleString("en-IE")}/month`,
+      monthlyAmount: tier.monthly,
+      priceNote: tier.note || undefined,
+      careLine: `No set-up fee. Minimum commitment: ${config.pricing.minTermMonths} months.`,
+      featuresHeading: tier.includesLine,
       features: formatTierItems(id),
       timeline: typeof tier.deliveryDays === "number" && tier.deliveryDays > 0 ? `About ${tier.deliveryDays} working days` : undefined,
-      button: `Choose ${tier.name}`,
+      button: tier.cta || `Choose ${tier.name}`,
     };
   }),
 ];
@@ -654,7 +651,7 @@ export const CONCEPT_STUDIES: ConceptStudy[] = [
     description:
       "A clear quote form, a call button on every page and an automatic reply when the phone goes unanswered.",
     scope: "5 pages, quote form, Google profile tidy-up",
-    tier: tierById("standard")?.name ?? "Fast Replies",
+    tier: tierById("standard")?.name ?? "CONVERT",
   },
   {
     id: "study-kitchen-fitters",
@@ -665,7 +662,7 @@ export const CONCEPT_STUDIES: ConceptStudy[] = [
     description:
       "A project gallery that does the talking, with a simple way to ask for a design visit.",
     scope: "5 pages, project gallery, quote form",
-    tier: tierById("starter")?.name ?? "Get Found & Get Called",
+    tier: tierById("starter")?.name ?? "ATTRACT",
   },
   {
     id: "study-extension-builders",
@@ -676,7 +673,7 @@ export const CONCEPT_STUDIES: ConceptStudy[] = [
     description:
       "A page for each type of build, and a form that collects the project details you need.",
     scope: "8 pages, service pages, quote form",
-    tier: tierById("growth")?.name ?? "Full Growth Engine",
+    tier: tierById("growth")?.name ?? "DOMINATE",
   },
   {
     id: "study-heating-installers",
@@ -687,7 +684,7 @@ export const CONCEPT_STUDIES: ConceptStudy[] = [
     description:
       "A call button at the top of every page, service-area pages and an automatic reply after hours.",
     scope: "6 pages, service-area pages, call button",
-    tier: tierById("standard")?.name ?? "Fast Replies",
+    tier: tierById("standard")?.name ?? "CONVERT",
   },
 ];
 
@@ -777,23 +774,25 @@ export const PAGES = [
   { id: "first", pill: "1-Page", h1: "1-Page Website", sub: "Everything on one page to get enquiries moving." },
   {
     id: "starter",
-    pill: tierById("starter")?.name ?? "Get Found & Get Called",
-    h1: tierById("starter")?.name ?? "Get Found & Get Called",
-    sub: tierById("starter")?.outcome ?? "People who search can find you, and ask for a call or a quote in one tap.",
+    pill: tierById("starter")?.name ?? "ATTRACT",
+    h1: tierById("starter")?.name ?? "ATTRACT",
+    sub: tierById("starter")?.outcome ?? "Build a strong online foundation so more local customers can find your business.",
   },
   {
     id: "standard",
-    pill: tierById("standard")?.name ?? "Fast Replies",
-    h1: tierById("standard")?.name ?? "Fast Replies",
+    pill: tierById("standard")?.name ?? "CONVERT",
+    h1: tierById("standard")?.name ?? "CONVERT",
     sub:
       tierById("standard")?.outcome ??
-      "Enquiries get an automatic reply within about a minute, day or night, on supported channels, and qualified leads can book straight into your calendar.",
+      "Don't just attract potential customers. Respond faster, follow up consistently and turn more enquiries into booked jobs.",
   },
   {
     id: "growth",
-    pill: tierById("growth")?.name ?? "Full Growth Engine",
-    h1: tierById("growth")?.name ?? "Full Growth Engine",
-    sub: tierById("growth")?.outcome ?? "An ongoing system for enquiries, reviews and repeat work.",
+    pill: tierById("growth")?.name ?? "DOMINATE",
+    h1: tierById("growth")?.name ?? "DOMINATE",
+    sub:
+      tierById("growth")?.outcome ??
+      "Build a connected growth system that helps your business get discovered, respond to potential customers, convert enquiries and create more opportunities for growth.",
   },
 ];
 

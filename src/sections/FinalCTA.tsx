@@ -42,11 +42,7 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
       const detail = tier
         ? {
             option: tier.name,
-            message: `I'm interested in the ${tier.name} package (from €${tier.price.toLocaleString('en-IE')}${
-              typeof tier.monthlyPrice === 'number' && tier.monthlyPrice > 0
-                ? ` + €${tier.monthlyPrice}/month`
-                : ''
-            }).`,
+            message: `I'm interested in the ${tier.name} package (€${tier.monthly.toLocaleString('en-IE')}/month).`,
           }
         : { focusField: 'name' };
       (window as Window & { __ohPendingContactPrefill?: unknown }).__ohPendingContactPrefill = detail;
@@ -268,12 +264,9 @@ export default function FinalCTA({ onOpenAudit, onOpenPrivacy }: FinalCTAProps) 
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] active:scale-[0.98] border border-white/18 text-[12.5px] font-medium text-white/92 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.2,0.8,0.2,1)] cursor-pointer"
                   >
                     <span>{tier.name}</span>
-                    {typeof tier.price === 'number' && tier.price > 0 && (
+                    {typeof tier.monthly === 'number' && tier.monthly > 0 && (
                       <span className="text-[#A8EBD3] tabular-nums">
-                        from &euro;{tier.price.toLocaleString('en-IE')}
-                        {typeof tier.monthlyPrice === 'number' && tier.monthlyPrice > 0
-                          ? ` + €${tier.monthlyPrice}/mo`
-                          : ''}
+                        &euro;{tier.monthly.toLocaleString('en-IE')}/month
                       </span>
                     )}
                   </button>

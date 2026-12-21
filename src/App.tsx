@@ -328,7 +328,7 @@ export default function App() {
               id="framework"
               nextId="built-fast"
               loadChunk={loadFramework}
-              placeholderClassName="min-h-[2211px] lg:min-h-[3009px] bg-[#F3F5F3]"
+              placeholderClassName="min-h-[1460px] lg:min-h-[1160px] bg-[#050E0D]"
             >
               <FrameworkTimeline onOpenAudit={() => handleOpenAudit()} />
             </LazySection>

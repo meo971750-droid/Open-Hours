@@ -37,15 +37,10 @@ export function buildFaqTokens(cfg: AppConfig): Record<string, string> {
       .filter(
         (t) =>
           Boolean(t.name?.trim()) &&
-          typeof t.price === 'number' &&
-          Number.isFinite(t.price) &&
-          typeof t.monthlyPrice === 'number' &&
-          Number.isFinite(t.monthlyPrice)
+          typeof t.monthly === 'number' &&
+          Number.isFinite(t.monthly)
       )
-      .map(
-        (t) =>
-          `${t.name.trim()} from ${euroFormatter.format(t.price)} plus ${euroFormatter.format(t.monthlyPrice)} a month`
-      )
+      .map((t) => `${t.name.trim()} ${euroFormatter.format(t.monthly)} a month`)
   );
 
   const deliveryDaysList = tiers
@@ -58,9 +53,9 @@ export function buildFaqTokens(cfg: AppConfig): Record<string, string> {
   const activeMonthlyLabels: string[] = [];
   const seenLabels = new Set<string>();
   for (const tier of tiers) {
-    for (const item of tier.monthlyItems || []) {
+    for (const item of tier.features || []) {
       const isEnabled = !item.flag || Boolean(cfg.features?.[item.flag]);
-      const label = (item.label || '').trim();
+      const label = (item.text || '').trim();
       if (!isEnabled || !label) continue;
       const key = label.toLowerCase();
       if (seenLabels.has(key)) continue;
@@ -126,6 +121,10 @@ export function resolveFaqItem(
 
   if (item.id === 'enquiries' && cfg.features?.missedCallTextBack) {
     answer = `${answer.trim()} If you miss a call, the caller can get an automatic text so they know you will get back to them.`;
+  }
+
+  if (item.id === 'monthly' && cfg.pricing?.extrasNote?.trim()) {
+    answer = `${answer.trim()} ${cfg.pricing.extrasNote.trim()}`;
   }
 
   const trimmedAnswer = answer.trim();

@@ -73,6 +73,27 @@ export interface AppFeaturesConfig {
   reviewEngine: boolean;
   geo: boolean;
   googleAds: boolean;
+  premiumWebsite: boolean;
+  hostingMaintenance: boolean;
+  geoAeoFoundation: boolean;
+  monthlyReporting: boolean;
+  autoReply: boolean;
+  emailWhatsappAutomation: boolean;
+  leadQualification: boolean;
+  bookingAutomation: boolean;
+  photoQuote: boolean;
+  crmPipeline: boolean;
+  monthlyOptimisation: boolean;
+  reputationManagement: boolean;
+  reactivation: boolean;
+  referralAutomation: boolean;
+  geoMonitoring: boolean;
+  googleAdsManagement: boolean;
+  gbpPosting: boolean;
+  growthOptimisation: boolean;
+  strategyReview: boolean;
+  revenueReporting: boolean;
+  pricingBuilder: boolean;
 }
 
 export interface FrictionPair {
@@ -321,26 +342,27 @@ export interface WhyChooseUsConfig {
   banner?: WhyChooseUsBannerConfig;
 }
 
-export interface PricingItemConfig {
-  label: string;
+export interface PricingFeatureConfig {
+  id: string;
+  text: string;
   flag?: keyof AppFeaturesConfig;
+  note?: string;
   aiDisclosure?: boolean;
 }
 
 export interface PricingTierConfig {
   id: string;
   name: string;
-  price: number;
-  monthlyPrice: number;
+  tagline: string;
+  audience: string;
+  outcome: string;
+  monthly: number;
+  includesLine?: string;
+  cta: string;
+  note: string;
+  features: PricingFeatureConfig[];
   days?: number;
   deliveryDays?: number;
-  outcome: string;
-  description: string;
-  everythingInLabel?: string;
-  priceNote?: string;
-  setupItems: PricingItemConfig[];
-  monthlyItems: PricingItemConfig[];
-  features?: string[];
   tag?: string;
   highlighted?: boolean;
 }
@@ -369,6 +391,14 @@ export interface PricingConfig {
   title: string;
   titleAccent: string;
   subtext?: string;
+  currency: 'EUR';
+  billing: 'monthly';
+  minTermMonths: number;
+  noSetupFeeNote: string;
+  minTermNote: string;
+  afterMinTerm: string;
+  thirdPartyNote: string;
+  extrasNote?: string;
   tiers: PricingTierConfig[];
   estimateNote?: string;
   termNote?: string;
@@ -937,6 +967,27 @@ export const config: AppConfig = {
     reviewEngine: true,
     geo: true,
     googleAds: true,
+    premiumWebsite: true,
+    hostingMaintenance: false,
+    geoAeoFoundation: true,
+    monthlyReporting: true,
+    autoReply: true,
+    emailWhatsappAutomation: true,
+    leadQualification: false,
+    bookingAutomation: true,
+    photoQuote: true,
+    crmPipeline: false,
+    monthlyOptimisation: true,
+    reputationManagement: true,
+    reactivation: true,
+    referralAutomation: false,
+    geoMonitoring: false,
+    googleAdsManagement: false,
+    gbpPosting: true,
+    growthOptimisation: false,
+    strategyReview: true,
+    revenueReporting: false,
+    pricingBuilder: false,
   },
   hero: {
     title: "The website that answers while you're on the job",
@@ -1019,28 +1070,28 @@ export const config: AppConfig = {
       {
         stage: 'Stage 1',
         title: 'Found on Google, but no clear website',
-        text: 'Customers can see your name, and you want them to find you easily and ask for a call or a quote in one tap.',
+        text: 'For trades that want a strong online foundation so local customers can find them.',
         packageKey: 'starter',
       },
       {
         stage: 'Stage 2',
         title: 'Getting enquiries, but missing calls on site',
-        text: 'Enquiries arrive while you work, and you want automatic replies within about a minute plus calendar booking on supported channels.',
+        text: 'For businesses that want more than visibility and need help turning enquiries into jobs.',
         packageKey: 'standard',
       },
       {
         stage: 'Stage 3',
         title: 'Established team, ready for steady growth',
-        text: 'Your core site is solid and you want an ongoing system for enquiries, reviews and repeat work.',
+        text: 'For businesses ready to grow across more acquisition channels.',
         packageKey: 'growth',
       },
     ],
   },
   growth: {
     theme: 'light',
-    pill: 'Full Growth Engine',
+    pill: 'DOMINATE',
     title: 'Go Further',
-    titleAccent: 'Full Growth Engine',
+    titleAccent: 'DOMINATE',
     cards: {
       pages: {
         title: 'Pages for every service and area',
@@ -1051,7 +1102,7 @@ export const config: AppConfig = {
         text: 'Our responsive approach ensures your website and Google profile adapt to every screen and search.',
       },
       list: {
-        title: 'Everything in Full Growth Engine',
+        title: 'Everything in DOMINATE',
       },
     },
   },
@@ -1097,107 +1148,106 @@ export const config: AppConfig = {
     pill: 'Pricing',
     title: 'Simple pricing,',
     titleAccent: 'fixed in writing',
-    subtext: 'Every build starts with a clear scope agreed in writing before work starts.',
+    subtext: 'Clear monthly scope confirmed in writing before work starts.',
+    currency: 'EUR',
+    billing: 'monthly',
+    minTermMonths: 3,
+    noSetupFeeNote: 'No set-up fee. Set-up and implementation are included in the monthly price.',
+    minTermNote: 'Minimum commitment: 3 months.',
+    afterMinTerm: '',
+    thirdPartyNote:
+      'Google Ads spend, third-party software subscriptions and usage-based charges (such as AI voice calls) are not included in the monthly price, where they apply.',
+    extrasNote: '',
     tiers: [
       {
         id: 'starter',
-        name: 'Get Found & Get Called',
-        price: 990,
-        monthlyPrice: 79,
-        outcome: 'People who search can find you, and ask for a call or a quote in one tap.',
-        description: 'People who search can find you, and ask for a call or a quote in one tap.',
-        setupItems: [
-          { label: 'Premium website' },
-          { label: 'Google Business Profile set-up', flag: 'googleBusinessProfile' },
-          { label: 'Local SEO', flag: 'localSeo' },
-          { label: 'Citations', flag: 'citations' },
-          { label: 'Review link', flag: 'reviewRequests' },
-          { label: 'Missed-call text-back', flag: 'missedCallTextBack' },
-        ],
-        monthlyItems: [
-          { label: 'Google Business Profile updates', flag: 'googleBusinessProfile' },
-          { label: 'Monthly report', flag: 'enquiryTracking' },
-        ],
+        name: 'ATTRACT',
+        tagline: 'Get discovered by more local customers.',
+        audience: 'For trades that want a strong online foundation so local customers can find them.',
+        outcome: 'Build a strong online foundation so more local customers can find your business.',
+        monthly: 300,
+        cta: 'Get started',
+        note: '',
         features: [
-          'Premium website',
-          'Google Business Profile set-up',
-          'Local SEO',
-          'Citations',
-          'Review link',
-          'Missed-call text-back',
-          'Google Business Profile updates (monthly)',
-          'Monthly report (monthly)',
+          { id: 'premiumWebsite', text: 'Premium business website', flag: 'premiumWebsite' },
+          { id: 'hostingMaintenance', text: 'Website hosting and ongoing maintenance', flag: 'hostingMaintenance' },
+          { id: 'localSeo', text: 'Local SEO foundation', flag: 'localSeo' },
+          { id: 'googleBusinessProfile', text: 'Google Business Profile optimisation', flag: 'googleBusinessProfile' },
+          { id: 'serviceAreaPages', text: 'Service and location pages', flag: 'serviceAreaPages' },
+          { id: 'geoAeoFoundation', text: 'AI search readiness: GEO and AEO foundations', flag: 'geoAeoFoundation' },
+          { id: 'reviewRequests', text: 'Review collection support', flag: 'reviewRequests' },
+          { id: 'missedCallTextBack', text: 'Basic missed-call recovery', flag: 'missedCallTextBack' },
+          { id: 'monthlyReporting', text: 'Visibility and performance reporting', flag: 'monthlyReporting' },
         ],
       },
       {
         id: 'standard',
-        name: 'Fast Replies',
-        price: 1790,
-        monthlyPrice: 149,
+        name: 'CONVERT',
         tag: 'Recommended',
         highlighted: true,
+        tagline: 'Turn enquiries into booked jobs.',
+        audience: 'For businesses that want more than visibility and need help turning enquiries into jobs.',
         outcome:
-          'Enquiries get an automatic reply within about a minute, day or night, on supported channels, and qualified leads can book straight into your calendar.',
-        description:
-          'Enquiries get an automatic reply within about a minute, day or night, on supported channels, and qualified leads can book straight into your calendar.',
-        everythingInLabel: 'Everything in Get Found & Get Called, plus:',
-        setupItems: [
-          { label: 'AI lead capture (email and WhatsApp)', flag: 'aiLeadCapture', aiDisclosure: true },
-          { label: 'Automatic booking', flag: 'autoBooking' },
-          { label: 'Owner alerts', flag: 'ownerAlerts' },
-          { label: 'Quote follow-up', flag: 'quoteFollowUp' },
-          { label: 'Photo quote', flag: 'photoEstimate' },
-          { label: 'AEO FAQ', flag: 'aeoFaq' },
-        ],
-        monthlyItems: [
-          { label: 'Monthly enquiry summary', flag: 'enquiryTracking' },
-          { label: 'Follow-up tuning', flag: 'quoteFollowUp' },
-        ],
+          "Don't just attract potential customers. Respond faster, follow up consistently and turn more enquiries into booked jobs.",
+        includesLine: 'Everything in ATTRACT, plus:',
+        monthly: 600,
+        cta: 'Get started',
+        note: '',
         features: [
-          'AI lead capture (email and WhatsApp)',
-          'Automatic booking',
-          'Owner alerts',
-          'Quote follow-up',
-          'Photo quote',
-          'AEO FAQ',
-          'Monthly enquiry summary (monthly)',
-          'Follow-up tuning (monthly)',
+          { id: 'aiLeadCapture', text: 'AI-powered enquiry capture', flag: 'aiLeadCapture' },
+          {
+            id: 'autoReply',
+            text: 'Fast automatic replies to new enquiries, usually within about a minute, on supported channels',
+            flag: 'autoReply',
+          },
+          { id: 'emailWhatsappAutomation', text: 'Email and WhatsApp automation, where supported', flag: 'emailWhatsappAutomation' },
+          { id: 'missedCallTextBack', text: 'Missed-call recovery and follow-up', flag: 'missedCallTextBack' },
+          { id: 'leadQualification', text: 'Lead qualification', flag: 'leadQualification' },
+          { id: 'bookingAutomation', text: 'Appointment and booking automation', flag: 'bookingAutomation' },
+          { id: 'ownerAlerts', text: 'Owner notifications', flag: 'ownerAlerts' },
+          { id: 'quoteFollowUp', text: 'Quote follow-up automation', flag: 'quoteFollowUp' },
+          { id: 'photoQuote', text: 'Photo-based quote enquiries', flag: 'photoQuote' },
+          { id: 'crmPipeline', text: 'CRM or lead pipeline', flag: 'crmPipeline' },
+          { id: 'monthlyOptimisation', text: 'Monthly performance reporting and optimisation', flag: 'monthlyOptimisation' },
         ],
       },
       {
         id: 'growth',
-        name: 'Full Growth Engine',
-        price: 2900,
-        monthlyPrice: 299,
-        priceNote: 'Voice call costs are charged separately.',
-        outcome: 'An ongoing system for enquiries, reviews and repeat work.',
-        description: 'An ongoing system for enquiries, reviews and repeat work.',
-        everythingInLabel: 'Everything in Fast Replies, plus:',
-        setupItems: [
-          { label: 'Voice agent', flag: 'voiceAgent', aiDisclosure: true },
-          { label: 'Old-client reactivation', flag: 'oldClientReactivation' },
-          { label: 'Review engine', flag: 'reviewEngine' },
-          { label: 'GEO', flag: 'geo' },
-          { label: 'Google Ads set-up', flag: 'googleAds' },
-        ],
-        monthlyItems: [
-          { label: 'Content and Google Business Profile posts', flag: 'googleBusinessProfile' },
-          { label: 'Monthly strategy call' },
-          { label: 'Reporting dashboard', flag: 'enquiryTracking' },
-        ],
+        name: 'DOMINATE',
+        tagline: 'Grow across your main customer acquisition channels.',
+        audience: 'For businesses ready to grow across more acquisition channels.',
+        outcome:
+          'Build a connected growth system that helps your business get discovered, respond to potential customers, convert enquiries and create more opportunities for growth.',
+        includesLine: 'Everything in CONVERT, plus:',
+        monthly: 1200,
+        cta: 'Book a strategy call',
+        note: '',
         features: [
-          'Voice agent',
-          'Old-client reactivation',
-          'Review engine',
-          'GEO',
-          'Google Ads set-up',
-          'Content and Google Business Profile posts (monthly)',
-          'Monthly strategy call (monthly)',
-          'Reporting dashboard (monthly)',
+          {
+            id: 'voiceAgent',
+            text: 'AI voice assistant for customer enquiries',
+            note: 'The assistant always says it is an AI.',
+            flag: 'voiceAgent',
+            aiDisclosure: true,
+          },
+          { id: 'reputationManagement', text: 'Advanced reputation and review management', flag: 'reputationManagement' },
+          { id: 'reactivation', text: 'Previous customer reactivation campaigns', flag: 'reactivation' },
+          { id: 'referralAutomation', text: 'Referral campaign automation', flag: 'referralAutomation' },
+          { id: 'geoMonitoring', text: 'Ongoing GEO and AI search visibility monitoring', flag: 'geoMonitoring' },
+          {
+            id: 'googleAdsManagement',
+            text: 'Google Ads management, where included in the agreed scope',
+            note: 'Ad spend is paid separately.',
+            flag: 'googleAdsManagement',
+          },
+          { id: 'gbpPosting', text: 'Google Business Profile content and posting', flag: 'gbpPosting' },
+          { id: 'growthOptimisation', text: 'Additional content and growth optimisation', flag: 'growthOptimisation' },
+          { id: 'strategyReview', text: 'Strategy and performance review', flag: 'strategyReview' },
+          { id: 'revenueReporting', text: 'Booking and revenue reporting', flag: 'revenueReporting' },
         ],
       },
     ],
-    estimateNote: 'from prices; final price confirmed in writing before work starts',
+    estimateNote: 'Prices are per month in euro. The scope is confirmed in writing before work starts.',
     termNote: '',
     vatNote: '',
     deliveryNote: '',
@@ -1219,12 +1269,12 @@ export const config: AppConfig = {
     {
       id: 'cost',
       q: 'How much does a website cost?',
-      a: 'The intro call is free. Packages include {{tiersList}}. All prices are from prices, and your final fixed price is confirmed in writing before work starts.',
+      a: 'Each package is a monthly price with no separate set-up fee: {{tiersList}}. The set-up and implementation work are included. The minimum commitment is 3 months.',
     },
     {
       id: 'monthly',
-      q: 'What is the monthly fee for?',
-      a: 'The monthly plan covers ongoing upkeep and updates for your site and profile, including {{monthlyItems}}.',
+      q: 'What do I get for the monthly price?',
+      a: 'The monthly price covers the set-up and implementation work as well as the ongoing work in your package, as listed on each package card.',
     },
     {
       id: 'cancel',
@@ -1297,6 +1347,7 @@ export const config: AppConfig = {
       id: 'custom',
       q: 'Can you build something custom or outside the standard packages?',
       a: 'Yes. Use the custom builder in the pricing section or tell us what you need on the intro call. We scope the work and give you a fixed written quote before anything begins.',
+      showIf: (cfg) => Boolean(cfg.features.pricingBuilder),
     },
   ],
   builder: {
@@ -2052,17 +2103,17 @@ export const config: AppConfig = {
         title: 'Packages',
         links: [
           {
-            label: 'Get Found & Get Called',
+            label: 'ATTRACT',
             href: '#pricing',
             subTargetSelector: 'article[data-tier-id="starter"]',
           },
           {
-            label: 'Fast Replies',
+            label: 'CONVERT',
             href: '#pricing',
             subTargetSelector: 'article[data-tier-id="standard"]',
           },
           {
-            label: 'Full Growth Engine',
+            label: 'DOMINATE',
             href: '#pricing',
             subTargetSelector: 'article[data-tier-id="growth"]',
           },
@@ -2070,6 +2121,7 @@ export const config: AppConfig = {
             label: 'Build your own',
             href: '#pricing',
             subTargetSelector: '[role="tablist"][aria-label="Starting package selector"]',
+            requiresFlag: 'pricingBuilder',
           },
           { label: 'Pricing', href: '#pricing' },
         ],

@@ -77,20 +77,13 @@ export default function About({ onOpenPrivacy }: AboutProps) {
   const endpoint = (config.formEndpoint || CTA_CONFIG.formEndpoint || '').trim();
   const tradeOptions = (config.trades && config.trades.length > 0 ? config.trades : CTA_CONFIG.trades) || [];
 
-  // Package option chips built dynamically from config.pricing.tiers
+  // Package option chips built dynamically from config.pricing.tiers (names only)
   const optionChips = [
-    ...(config.pricing?.tiers || []).map((t) => {
-      const hasSetup = typeof t.price === 'number' && t.price > 0;
-      const hasMonthly = typeof t.monthlyPrice === 'number' && t.monthlyPrice > 0;
-      const priceStr = hasSetup
-        ? `from €${t.price.toLocaleString('en-IE')}${hasMonthly ? ` + €${t.monthlyPrice}/mo` : ''}`
-        : '';
-      return {
-        id: t.id,
-        label: t.name,
-        price: priceStr,
-      };
-    }),
+    ...(config.pricing?.tiers || []).map((t) => ({
+      id: t.id,
+      label: t.name,
+      price: '',
+    })),
     { id: 'custom', label: 'Custom build', price: '' },
     { id: 'white-label', label: 'White label', price: '' },
     { id: 'not-sure', label: 'Not sure yet', price: '' },

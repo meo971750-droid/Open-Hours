@@ -16,17 +16,17 @@ const GUIDE_ITEMS = [
   },
   {
     text: 'People search for your trade and you want them to find you and ask for a call or quote.',
-    label: tierName('starter', 'Get Found & Get Called'),
+    label: tierName('starter', 'ATTRACT'),
     to: '/packages/starter',
   },
   {
     text: 'You miss calls on site and want enquiries answered fast and booked into your calendar.',
-    label: tierName('standard', 'Fast Replies'),
+    label: tierName('standard', 'CONVERT'),
     to: '/packages/standard',
   },
   {
     text: 'You want an ongoing system for enquiries, reviews and repeat work.',
-    label: tierName('growth', 'Full Growth Engine'),
+    label: tierName('growth', 'DOMINATE'),
     to: '/packages/growth',
   },
 ];

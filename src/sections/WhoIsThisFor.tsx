@@ -30,23 +30,22 @@ export default function WhoIsThisFor({ onOpenAudit }: WhoIsThisForProps) {
   const tierList = config.pricing?.tiers || [];
   const featuresMap = config.features as unknown as Record<string, boolean | number | undefined>;
 
-  // Full Growth Engine feature checks gated by config.features
+  // DOMINATE feature checks gated by config.features
   const growthTierConfig = tierList.find((t) => t.id === 'growth');
   const growthChips: string[] = [];
   if (growthTierConfig) {
-    const enabledItems = [
-      ...growthTierConfig.setupItems,
-      ...growthTierConfig.monthlyItems,
-    ].filter((item) => !item.flag || Boolean(featuresMap[item.flag]));
-    const labels = enabledItems.map((i) => i.label);
+    const enabledItems = (growthTierConfig.features || []).filter(
+      (item) => !item.flag || Boolean(featuresMap[item.flag])
+    );
+    const labels = enabledItems.map((i) => i.text);
     if (labels.some((l) => l.toLowerCase().includes('google ads'))) {
-      growthChips.push('Google Ads set-up');
+      growthChips.push('Google Ads management');
     }
-    if (labels.some((l) => l.toLowerCase().includes('review engine'))) {
-      growthChips.push('Review engine');
+    if (labels.some((l) => l.toLowerCase().includes('reputation') || l.toLowerCase().includes('review'))) {
+      growthChips.push('Reputation & reviews');
     }
-    if (growthChips.length < 2 && labels.some((l) => l.toLowerCase() === 'geo')) {
-      growthChips.push('GEO');
+    if (growthChips.length < 2 && labels.some((l) => l.toLowerCase().includes('voice'))) {
+      growthChips.push('AI voice assistant');
     }
   }
 
@@ -141,8 +140,8 @@ export default function WhoIsThisFor({ onOpenAudit }: WhoIsThisForProps) {
 
             const displayName = matchedTier?.name || matchedPackage?.name;
             const displayPrice =
-              matchedTier && typeof matchedTier.price === 'number'
-                ? `from €${matchedTier.price.toLocaleString('en-IE')} + €${matchedTier.monthlyPrice}/mo`
+              matchedTier && typeof matchedTier.monthly === 'number'
+                ? `€${matchedTier.monthly.toLocaleString('en-IE')}/month`
                 : null;
 
             return (
